@@ -77,7 +77,7 @@ func rates(m *rateMode, prev, cur *scanned) (rates map[int]float64, kernel, load
 		procsum += r
 	}
 	load = procsum
-	if m.ticks && cur.busy+cur.idle > 0 && prev.busy+prev.idle > 0 {
+	if m.ticks && prev.busy+prev.idle > 0 && cur.busy >= prev.busy && cur.idle >= prev.idle {
 		db, di := float64(cur.busy-prev.busy), float64(cur.idle-prev.idle)
 		load = db / max(db+di, 1) * m.capacity
 	}
