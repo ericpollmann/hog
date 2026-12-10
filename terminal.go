@@ -21,6 +21,7 @@ import (
 const (
 	keyDown, keyUp, keyLeft, keyRight, keyHome, keyBackspace = 258, 259, 260, 261, 262, 263
 	keyNPage, keyPPage, keyEnter, keyResize, keyEsc          = 338, 339, 343, 410, 27
+	noKey                                                    = -1
 	hint                                                     = "↑↓ select  →/← open/close, in/out  -/+ all  k/K kill  i info  / filter  t tree  m mem  c cpu  d disk  e energy  g gpu  space pause  q quit"
 )
 
@@ -150,20 +151,15 @@ func (t *terminal) readInput() {
 	}
 }
 
-func (t *terminal) readKey(timeout time.Duration, wake ...chan struct{}) int {
+func (t *terminal) readKey(wake <-chan struct{}) int {
 	t.refresh()
-	var data chan struct{}
-	if len(wake) > 0 {
-		data = wake[0]
-	}
 	select {
 	case k := <-t.keys:
 		return k
-	case <-data:
-		return -1
-	case <-time.After(timeout):
-		return -1
+	case <-wake:
+	case <-time.After(time.Second):
 	}
+	return noKey
 }
 
 func (t *terminal) erase() {

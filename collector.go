@@ -129,7 +129,7 @@ func setupCollector() {
 	}
 }
 
-func rootHint() string {
+var rootHint = sync.OnceValue(func() string {
 	exe, _ := os.Executable()
 	return "Reduced view without root. Full breakdown: sudo install -o root -g wheel -m 4755 " + exe + " /usr/local/bin/hog"
-}
+})

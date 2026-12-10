@@ -141,7 +141,6 @@ func (a *App) refreshData() bool {
 func (a *App) draw() {
 	t, nav := a.t, a.nav
 	t.erase()
-	h, w := t.h, t.w
 	mode, paused, _, _ := a.col.state()
 	if nav == nil {
 		title := "memory"
@@ -151,7 +150,30 @@ func (a *App) draw() {
 		t.put(0, 0, "hog: collecting "+title+" data...", 0)
 		return
 	}
-	chain, info := nav.chain(), nav.root.Info
+	a.drawTitle(paused)
+	listTop := 5
+	if reduced {
+		t.put(4, 0, rootHint(), aDim)
+		listTop++
+	}
+	nav.height = max(t.h-4-listTop, 1)
+	focused := nav.focusedTrail()
+	if nav.gone != "" {
+		a.status, nav.gone = nav.gone+" is gone.", ""
+	}
+	cur := nav.current()
+	index := map[*Node]int{}
+	for i, k := range cur.Children {
+		index[k] = i
+	}
+	rows := nav.rows()
+	a.drawRows(rows, index, listTop)
+	a.drawHints(rows, cur)
+	a.drawBar(cur, index, focused)
+}
+
+func (a *App) drawTitle(paused bool) {
+	nav, info := a.nav, a.nav.root.Info
 	right := []string{viewTexts[info.View][0]}
 	if nav.filter != "" {
 		right = append(right, "filter: "+nav.filter)
@@ -167,109 +189,113 @@ func (a *App) draw() {
 	default:
 		right = append(right, strings.TrimSpace(fmtSize(info.Total-info.Idle, info.Mode))+" total")
 	}
-	listTop := 5
-	if reduced {
-		t.put(4, 0, rootHint(), aDim)
-		listTop++
-	}
-	crumbText, rtxt := crumbs(chain), strings.Join(right, "  ")
-	t.put(0, 0, crumbText, aBold)
-	t.put(0, max(w-runeLen(rtxt)-1, runeLen(crumbText)+2), rtxt, aDim)
-	nav.height = max(h-4-listTop, 1)
-	cur, ft := lastOf(chain), nav.focusedTrail()
-	if nav.gone != "" {
-		a.status, nav.gone = nav.gone+" is gone.", ""
-	}
-	rows, fi := nav.rows(), nav.focusRow()
-	atRoot, listH := len(nav.path) == 0, nav.height
+	left, rtext := crumbs(nav.chain()), strings.Join(right, "  ")
+	a.t.put(0, 0, left, aBold)
+	a.t.put(0, max(a.t.w-runeLen(rtext)-1, runeLen(left)+2), rtext, aDim)
+}
+
+func (a *App) drawRows(rows [][]*Node, index map[*Node]int, listTop int) {
+	t, nav, mode := a.t, a.nav, a.nav.root.Info.Mode
+	atRoot, focusRow := len(nav.path) == 0, nav.focusRow()
 	nav.show(nav.cursor)
-	indexOf := map[*Node]int{}
-	for i, k := range cur.Children {
-		indexOf[k] = i
-	}
 	nameW := 10
 	for _, r := range rows {
 		nameW = max(nameW, runeLen(rowName(lastOf(r), len(r)-1)))
 	}
-	nameW = min(nameW, max(w/2, 20))
+	nameW = min(nameW, max(t.w/2, 20))
 	drawRow := func(y int, tr []*Node, mark string, markAttr, at attr) {
 		node, hue, more := lastOf(tr), otherColor, " "
-		if i := indexOf[tr[0]]; i < maxSegments {
+		if i := index[tr[0]]; i < maxSegments {
 			hue = a.colors.get(atRoot, tr[0].Name, i)
 		}
 		if len(node.Children) > 0 {
-			more = map[bool]string{false: "▸", true: "▾"}[nav.expanded(tr)]
+			more = "▸"
+			if nav.expanded(tr) {
+				more = "▾"
+			}
 		}
-		st := sizeText(node, info.Mode)
-		x := runeLen(st) + 2
+		size := sizeText(node, mode)
+		x := runeLen(size) + 2
 		t.put(y, 0, mark, markAttr)
-		t.put(y, 1, st+" ", at)
+		t.put(y, 1, size+" ", at)
 		t.put(y, x, more+" ", at)
 		name := rowName(node, len(tr)-1)
 		t.put(y, x+2, cut(name+strings.Repeat(" ", max(nameW-runeLen(name), 0)), nameW), t.pair(hue)|at|aBold)
 		lx, where := x+3+nameW, node.Where
-		room := w - 1 - lx - runeLen(where) - 2
+		room := t.w - 1 - lx - runeLen(where) - 2
 		if where == "" || room < 20 {
-			where, room = "", w-1-lx
+			where, room = "", t.w-1-lx
 		}
-		t.put(y, lx, cut(rowLabel(node, info.Mode), room), at)
+		t.put(y, lx, cut(rowLabel(node, mode), room), at)
 		if where != "" {
-			t.put(y, w-1-runeLen(where), where, at|aDim)
+			t.put(y, t.w-1-runeLen(where), where, at|aDim)
 		}
 	}
-	for row := nav.top; row < min(nav.top+listH, len(rows)); row++ {
+	for row := nav.top; row < min(nav.top+nav.height, len(rows)); row++ {
 		mark, markAttr, at := " ", attr(0), attr(0)
-		if row == fi {
+		if row == focusRow {
 			markAttr, at = aReverse, aReverse
 		}
 		if row == nav.cursor {
 			mark = ">"
-			if row != fi {
+			if row != focusRow {
 				markAttr = aDim
 			}
 		}
 		drawRow(listTop+row-nav.top, rows[row], mark, markAttr, at)
 	}
 	switch {
-	case fi >= 0 && fi < nav.top:
-		drawRow(listTop-1, rows[fi], "↑", aReverse, aReverse)
-	case fi >= nav.top+listH:
-		drawRow(listTop+listH, rows[fi], "↓", aReverse, aReverse)
+	case focusRow >= 0 && focusRow < nav.top:
+		drawRow(listTop-1, rows[focusRow], "↑", aReverse, aReverse)
+	case focusRow >= nav.top+nav.height:
+		drawRow(listTop+nav.height, rows[focusRow], "↓", aReverse, aReverse)
 	}
-	if len(rows) == 0 {
-		t.put(listTop, 2, map[bool]string{true: "(nothing matches filter)", false: "(empty)"}[nav.filter != ""], 0)
+	switch {
+	case len(rows) > 0:
+	case nav.filter != "":
+		t.put(listTop, 2, "(nothing matches filter)", 0)
+	default:
+		t.put(listTop, 2, "(empty)", 0)
 	}
+}
+
+func (a *App) drawHints(rows [][]*Node, cur *Node) {
+	t, chain := a.t, a.nav.chain()
 	if len(chain) > 1 && strings.Contains(chain[1].Name, "Chrome") && slices.ContainsFunc(leaves(cur), func(k *Node) bool { return k.Label != "" }) {
-		t.put(h-3, 0, chromeHint, aDim)
+		t.put(t.h-3, 0, chromeHint, aDim)
 	} else if slices.ContainsFunc(rows, func(r []*Node) bool { return lastOf(r).Name == "claude" && lastOf(r).Label != "" }) {
-		t.put(h-3, 0, claudeHint, aDim)
+		t.put(t.h-3, 0, claudeHint, aDim)
 	}
-	t.put(h-2, 0, a.status, aBold)
-	parts, total, legend := viewBarParts(cur, cur.Children, a.colors, atRoot, maxSegments, "")
+	t.put(t.h-2, 0, a.status, aBold)
+	t.put(t.h-1, 0, hint, aDim)
+}
+
+func (a *App) drawBar(cur *Node, index map[*Node]int, focused []*Node) {
+	t := a.t
+	parts, total, legend := viewBarParts(cur, cur.Children, a.colors, len(a.nav.path) == 0, maxSegments, "")
 	seg := -1
-	if ft != nil {
-		if i, ok := indexOf[ft[0]]; ok {
+	if focused != nil {
+		if i, ok := index[focused[0]]; ok {
 			seg = i
 		}
 	}
 	x := 0
-	for si, sw := range barSegments(parts, total, w-1) {
-		if s := parts[si]; sw > 0 {
-			t.put(1, x, strings.Repeat(s.text, sw), t.pair(s.color))
+	for si, width := range barSegments(parts, total, t.w-1) {
+		if s := parts[si]; width > 0 {
+			t.put(1, x, strings.Repeat(s.text, width), t.pair(s.color))
 			if (seg < maxSegments && si == seg) || (seg >= maxSegments && s.text == "▓") {
-				t.put(2, x, strings.Repeat("━", sw), aBold)
+				t.put(2, x, strings.Repeat("━", width), aBold)
 			}
 		} else if seg == si {
 			t.put(2, max(x-1, 0), "━", aBold)
 		}
-		x += sw
+		x += width
 	}
 	x = 0
 	for _, l := range legend {
 		t.put(3, x, l.text, t.pair(l.color))
 		x += runeLen(l.text) + 2
 	}
-	t.put(h-1, 0, hint, aDim)
 }
 
 func (a *App) kill(sig unix.Signal) {
@@ -281,20 +307,7 @@ func (a *App) kill(sig unix.Signal) {
 	signame := unix.SignalName(sig)
 	a.status = fmt.Sprintf("Kill %s with %s? Enter confirms, any other key cancels.", what, signame)
 	a.draw()
-	target, k := a.nav.focus, -1
-	for k == -1 {
-		k = a.t.readKey(time.Second, a.col.updated)
-		if k != -1 || !a.refreshData() {
-			continue
-		}
-		if !a.nav.holds(target) {
-			a.status = ""
-			return
-		}
-		a.draw()
-	}
-	if k != keyEnter {
-		a.status = "Kill cancelled."
+	if !a.confirmKill(a.nav.focus) {
 		return
 	}
 	var errs groups[int]
@@ -318,6 +331,29 @@ func (a *App) kill(sig unix.Signal) {
 		a.status = fmt.Sprintf("Sent %s to %d pids.", signame, len(pids))
 	}
 	a.col.wakeUp()
+}
+
+func (a *App) confirmKill(target string) bool {
+	for {
+		switch a.t.readKey(a.col.updated) {
+		case keyEnter:
+			return true
+		case keyResize:
+			a.draw()
+		case noKey:
+			if !a.refreshData() {
+				continue
+			}
+			if !a.nav.holds(target) {
+				a.status = ""
+				return false
+			}
+			a.draw()
+		default:
+			a.status = "Kill cancelled."
+			return false
+		}
+	}
 }
 
 func detailsText(n *Node, pids []int) []string {
@@ -376,7 +412,7 @@ func (a *App) details() {
 		for i, line := range lines[min(top, len(lines)):min(top+h-2, len(lines))] {
 			a.t.put(1+i, 0, expandTabs(line), 0)
 		}
-		k := a.t.readKey(time.Second)
+		k := a.t.readKey(nil)
 		if k == 'q' || k == keyEsc {
 			return
 		}
@@ -390,7 +426,7 @@ func (a *App) filterPrompt() {
 		a.nav.setFilter(strings.ToLower(text))
 		a.status = "Filter: " + text + "_   (Enter keeps, Esc clears)"
 		a.draw()
-		switch k := a.t.readKey(time.Second); {
+		switch k := a.t.readKey(nil); {
 		case k == keyEnter || k == keyEsc:
 			if k == keyEsc {
 				a.nav.setFilter("")
@@ -410,8 +446,8 @@ func (a *App) loop() {
 		if a.refreshData() || dirty {
 			a.draw()
 		}
-		k := a.t.readKey(time.Second, a.col.updated)
-		if dirty = k != -1; !dirty {
+		k := a.t.readKey(a.col.updated)
+		if dirty = k != noKey; !dirty {
 			continue
 		}
 		a.status = ""
