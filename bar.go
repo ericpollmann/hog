@@ -76,8 +76,12 @@ func viewBarParts(n *Node, kids []*Node, colors Colors, atRoot bool, shown int, 
 		total = max(n.Size, used+other)
 		rest := total - used - other
 		parts = append(parts, part{rest, restColor, "▒"})
-		if rest > total*0.01 {
-			legend = append(legend, part{0, restColor, map[bool]string{true: "▒ self", false: "▒ not itemized"}[n.HasSelf]})
+		switch {
+		case rest <= total*0.01:
+		case n.HasSelf:
+			legend = append(legend, part{0, restColor, "▒ self"})
+		default:
+			legend = append(legend, part{0, restColor, "▒ not itemized"})
 		}
 	}
 	return parts, total, legend

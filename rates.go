@@ -114,8 +114,11 @@ func (s *Sampler) sample(cur *scanned, m *rateMode) map[string]*Node {
 		return nil
 	}
 	rs, kernel, load, ok := rates(m, prev, cur)
-	note := map[bool]string{false: "measuring", true: ""}[ok]
-	if ok && reduced {
+	note := ""
+	switch {
+	case !ok:
+		note = "measuring"
+	case reduced:
 		note = "needs root"
 	}
 	procs := cur.procs
