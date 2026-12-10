@@ -28,6 +28,7 @@ var (
 	snapshot  func(string) (*Snapshot, error)
 	reduced   bool
 	collectMu sync.Mutex
+	started   = time.Now()
 	argCache  = map[int]cachedArgs{}
 )
 
@@ -127,7 +128,7 @@ func collect(wantCwd bool) *scanned {
 			argCache[pid] = c
 		}
 	}
-	s := &scanned{at: float64(time.Now().UnixNano()) / 1e9, used: float64(snap.Used) / 1024, busy: snap.Busy, idle: snap.Idle,
+	s := &scanned{at: time.Since(started).Seconds(), used: float64(snap.Used) / 1024, busy: snap.Busy, idle: snap.Idle,
 		procs: map[int]Proc{}, mem: map[int]float64{}, cmd: map[int]string{}, cwd: map[int]string{},
 		counters: map[string]map[int]float64{"cpu": {}, "read": {}, "write": {}, "energy": {}, "gpu": gpuTimes()},
 		z:        zprintFrom(snap.Zones, resolveSites(snap.Sites))}
