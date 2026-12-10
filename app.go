@@ -195,7 +195,7 @@ func (a *App) draw() {
 	drawRow := func(y int, tr []*Node, mark string, markAttr, at attr) {
 		node, hue, more := lastOf(tr), otherColor, " "
 		if i := indexOf[tr[0]]; i < maxSegments {
-			hue = a.colors.get(atRoot, node.Name, i)
+			hue = a.colors.get(atRoot, tr[0].Name, i)
 		}
 		if len(node.Children) > 0 {
 			more = map[bool]string{false: "▸", true: "▾"}[nav.expanded(tr)]
