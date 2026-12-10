@@ -1,6 +1,8 @@
 # hog
 
-What is using this Mac's memory, CPU, disk, energy and GPU, grouped by program or by process tree, with the kernel broken down by subsystem.
+hog shows what is using your Mac's memory, CPU, disk, energy and GPU, one line per program, in the terminal. It also breaks macOS's own memory use into its parts, which Activity Monitor and `top` show only as one large number.
+
+It is meant for the moment when the fan spins up, the battery drains quickly or the Mac feels slow, and you want to know which program is responsible and what it is doing.
 
 ```
 Memory by program, 22.8 GB RAM
@@ -10,62 +12,137 @@ Memory by program, 22.8 GB RAM
   4.3 GB  macOS
     1.1 GB  zones  all kernel pools
     0.9 GB  VM_KERN_COUNT_BOOT_STOLEN  set aside at boot for firmware and GPU
+  2.6 GB  Code
+  1.4 GB  Slack
+  0.9 GB  node
 ```
 
-macOS only. Interactive when stdout is a terminal; `--print` writes a plain report.
+hog runs on macOS only, on both Apple silicon and Intel Macs.
+
+## What it shows
+
+- **Five measurements.** Memory, CPU, disk reads and writes, energy use in watts, and GPU time. CPU, disk, energy and GPU are averages over the last second.
+- **Grouped by program.** A program such as Chrome runs as dozens of separate processes (one per tab, extension and so on). hog adds them up under one "Google Chrome" line, which you can expand to see the parts. For Chrome, the parts are labelled by role: tab or frame, extension, GPU.
+- **Or grouped by process tree.** Every process on macOS is started by another process, its parent. The process tree view shows that parent and child structure, so you can see, for example, everything a terminal window or a build command started.
+- **macOS's own memory.** Memory the kernel uses for itself is broken down into its subsystems: memory pools for kernel data structures ("zones"), memory set aside at boot for firmware and the GPU, file system caches, and so on, each with a short plain description.
+- **What each process is doing.** Where it can, hog labels a process with its working directory and a short form of its command line, so that five processes all named `node` can be told apart.
+- **Claude Code sessions.** If you run Claude Code, each session is labelled with its title, whether it is busy, idle or waiting for you, how large its context is, how many output tokens it has produced, and its working directory. hog reads this from the session files under `~/.claude`.
 
 ## Install
+
+With Go installed (cgo is used, so the Xcode command line tools are also needed: `xcode-select --install`):
 
 ```
 go install github.com/ericpollmann/hog@latest
 ```
 
-Or download `hog` from the releases page. A downloaded binary is quarantined by Gatekeeper until you clear it:
+This puts `hog` in `$(go env GOPATH)/bin`, usually `~/go/bin`.
+
+Or download the `hog` binary from the releases page. It runs on both Apple silicon and Intel. The binary is not signed by Apple, so macOS blocks it until you remove the quarantine mark that downloads receive:
 
 ```
 xattr -d com.apple.quarantine hog
 ```
 
-### Full view: install setuid root
+hog works as installed, but shows only your own processes. See "Seeing everything" below for the full view.
 
-Without root, macOS only lets hog read your own processes. Other users' processes, kernel_task and the kernel zone breakdown show up as one "Needs root" row. For the full view:
+## Using it
+
+Run `hog`. If the output goes to a terminal, you get an interactive screen that updates five times a second. If you pipe the output somewhere, or pass `--print`, hog writes one plain report and exits.
+
+```
+hog [N] [NAME] [--print] [--cpu | --disk | --energy | --gpu] [--tree]
+```
+
+| Argument | Meaning |
+|---|---|
+| `--cpu`, `--disk`, `--energy`, `--gpu` | Start on that measurement instead of memory. |
+| `--tree` | Group by process tree instead of by program. |
+| `--print` | Write a plain report instead of the interactive screen. |
+| `NAME` | Report on one program only, for example `hog "Google Chrome"`. |
+| `N` | Number of rows to show per group in the report (default 10). |
+
+Colour is turned off when the `NO_COLOR` environment variable is set.
+
+### The screen
+
+A bar across the top shows the total for the current measurement and how it splits between the largest programs. Below it is the list, largest first.
+
+| Key | Action |
+|---|---|
+| ↑ ↓ PgUp PgDn Home | Move through the list |
+| → or Enter | Expand a line, or zoom in to it |
+| ← or Backspace | Collapse a line, or zoom back out |
+| `-` `+` | Collapse all / expand all |
+| `m` `c` `d` `e` `g` | Switch to memory, CPU, disk, energy, GPU |
+| `t` | Switch between the program view and the process tree view |
+| `/` | Filter the list by name, label or process number |
+| `i` | Show details for the selected item |
+| `k` / `K` | Ask the selected program to quit (SIGTERM) / force it to quit (SIGKILL). hog asks for confirmation first. |
+| Space | Pause updates |
+| `q` | Quit |
+
+Because the list is re-sorted five times a second, lines move around. hog keeps track of the item you picked separately from your position in the list: the picked item stays highlighted wherever it moves, and if it moves off screen it is pinned to the top or bottom edge with an ↑ or ↓ marker. Keys such as `i` and `k` always act on the picked item, not on whatever happens to be under the cursor.
+
+The kill keys only work on processes that belong to you; macOS refuses the rest. hog also refuses to kill the kernel or its memory entries.
+
+## Seeing everything: why hog needs root
+
+macOS lets an ordinary program read the statistics of your own processes only. Without extra permission, hog shows your processes in full, and puts everything else (system services, other users' processes) into a single "Needs root" line. The CPU use of `kernel_task` and the breakdown of the kernel's memory pools are also missing.
+
+To see everything, hog needs to run as root, the administrator account. The convenient way is to install it "setuid root": a permission bit on the file that makes macOS run the program as root no matter who starts it.
 
 ```
 sudo install -o root -g wheel -m 4755 "$(go env GOPATH)/bin/hog" /usr/local/bin/hog
 ```
 
-When started setuid, hog launches a copy of itself as `hog --collect`, which keeps root, clears its environment and only reads process and kernel statistics. The main process then drops root permanently and verifies it cannot regain it, so the screen, the kill key and everything else run as you.
+Make sure `/usr/local/bin` comes before `~/go/bin` in your `PATH`, or run `/usr/local/bin/hog`. You can also run `sudo hog` occasionally instead of installing it this way.
 
-## Usage
+## Is that safe?
 
-```
-hog [N] [NAME] [--print] [--cpu | --disk | --energy | --gpu] [--tree] [--selftest]
-```
+A setuid root program is a trust decision: a bug in it can give an ordinary user root. hog is written to keep the part that holds root as small as possible.
 
-- `N`: rows per group in `--print` output.
-- `NAME`: show only that program, for example `hog "Google Chrome"`.
-- `--tree`: group by process tree instead of by program.
+- When hog starts as root, it first starts a second copy of itself, `hog --collect`, and keeps a pipe to it. This collector keeps root. It clears its environment, accepts nothing on its input except a list of process numbers, and only ever reads statistics and sends them back. It does not open files you name, write anything or run other programs.
+- The main program then gives up root permanently and checks that it cannot get it back. If that check fails, hog exits. Everything you interact with (the screen, the keys, the kill command, reading your Claude Code session files) runs as you, with your normal permissions.
+- The collector is started with root temporarily set aside, so it only gets root because the installed file itself is setuid root, not because it inherits it.
 
-## Keys
+What a local user can learn from a setuid hog that they could not learn before: the sizes of the kernel's memory pools, which macOS normally shows only to root. Per-process memory, CPU use and command lines are already visible to every user through `ps` and `top`.
 
-| Key | Action |
+If you would rather not install a setuid binary, use `sudo hog` when you need the full view, or use hog without root.
+
+## Technical details
+
+### Where each number comes from
+
+| Measurement | Source |
 |---|---|
-| ↑ ↓ PgUp PgDn Home | move |
-| → / ← | expand or zoom in / collapse or zoom out |
-| `-` `+` | collapse all / expand all |
-| `m` `c` `d` `e` `g` | memory, CPU, disk, energy, GPU |
-| `t` | program view / process tree view |
-| `/` | filter |
-| `i` | details |
-| `k` `K` | kill (SIGTERM / SIGKILL), after confirmation |
-| Space | pause |
-| `q` | quit |
+| Process memory | `ri_phys_footprint` from `proc_pid_rusage`. This is the same number as the Memory column in Activity Monitor and MEM in `top`. |
+| CPU | `ri_user_time + ri_system_time` from `proc_pid_rusage` (`rusage_info_v6`). |
+| Disk | `ri_diskio_bytesread` and `ri_diskio_byteswritten` from the same call. These count reads and writes that reach the storage device. |
+| Energy | `ri_energy_nj`, the kernel's per-process energy estimate in nanojoules, from the same call. |
+| GPU | `accumulatedGPUTime` from the GPU driver's per-client entries in the IORegistry. Each entry's `IOUserClientCreator` names the owning process, and its `AppUsage` array holds the time counters. |
+| Kernel memory | `mach_memory_info` through the host privilege port. This is the same data that `zprint` shows, and it is why the kernel breakdown needs root. |
+| Free and total memory | `host_statistics64` and the `vm.page_free_count` / `vm.page_speculative_count` sysctls. |
+| Process list and parents | `proc_listallpids` and `sysctl` `kern.proc.all`. |
+| Command lines | `sysctl` `kern.procargs2`. hog reads the arguments only, never the environment variables stored next to them. |
+| Working directories | `proc_pidinfo` with `PROC_PIDVNODEPATHINFO`. |
 
-## Where the numbers come from
+CPU, disk, energy and GPU are cumulative counters: they only go up. hog samples them every 200 milliseconds and reports the change over roughly the last second, divided by the time elapsed. That gives a rate (percent of a core, bytes per second, watts) that reacts quickly without jumping on every sample.
 
-- Memory: `phys_footprint` from `proc_pid_rusage`, the figure Activity Monitor and `top` show.
-- CPU, disk and energy: rates of the cumulative counters in `proc_pid_rusage`, sampled 5 times a second over a 1 second window.
-- GPU: `accumulatedGPUTime` per process from the GPU driver's IORegistry entries.
-- Kernel memory: `mach_memory_info`, the same source as `zprint`.
+### Grouping
 
-`hog --selftest` runs the built-in checks.
+In the program view, a process belongs to the app bundle it was started from (the `Something.app` in its executable path), or to its executable name when it is not part of an app. Chrome and other Chromium-based programs start helper processes with flags such as `--type=renderer` or `--extension-process`; hog uses those flags to label each helper's role. In the process tree view, processes are arranged under their parent process.
+
+Claude Code sessions are found through the session files in `~/.claude*/sessions/`, which record each session's process number, status and working directory. The title and token counts come from the end of that session's transcript file.
+
+### The collector
+
+The collector and the main program talk over a pipe using Go's `gob` encoding. The main program sends a line of process numbers whose command lines it wants; the collector replies with one snapshot of all process counters, the kernel memory data and those command lines. When hog runs without root, the same collection code runs inside the main program instead, with the reduced view.
+
+### Why it is fast
+
+A full report takes about a tenth of a second. Tools such as `top` take closer to a second to produce the same numbers, because they measure rates by waiting between two samples. hog reads the kernel's counters directly through the calls listed above, reads slower sources such as Claude Code session files at the same time as the counters rather than after them, and keeps a running window of samples, so the interactive screen always has a current one-second average to show.
+
+## License
+
+See [LICENSE](LICENSE).
