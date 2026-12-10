@@ -26,9 +26,6 @@ func main() {
 	n, app, mode, forcePrint, view := 10, "", "mem", false, "program"
 	for _, a := range os.Args[1:] {
 		switch {
-		case a == "--selftest":
-			selftest()
-			return
 		case strings.HasPrefix(a, "--") && modeNamed(a[2:]) != nil:
 			mode = a[2:]
 		case a == "--tree":
