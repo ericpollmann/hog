@@ -115,7 +115,7 @@ type usageLine struct {
 	CustomTitle string `json:"customTitle"`
 	AiTitle     string `json:"aiTitle"`
 	Message     struct {
-		ID    *string `json:"id"`
+		ID    string `json:"id"`
 		Usage struct {
 			Input       int `json:"input_tokens"`
 			Output      int `json:"output_tokens"`
@@ -125,7 +125,7 @@ type usageLine struct {
 	} `json:"message"`
 }
 
-func (t *Transcript) feed(text string) error {
+func (t *Transcript) feed(text string) {
 	if t.seen == nil {
 		t.seen = map[string]bool{}
 	}
@@ -135,22 +135,17 @@ func (t *Transcript) feed(text string) error {
 			continue
 		}
 		var d usageLine
-		if err := json.Unmarshal([]byte(line), &d); err != nil {
-			return err
+		if json.Unmarshal([]byte(line), &d) != nil {
+			continue
 		}
 		if title {
 			t.title = cmp.Or(d.CustomTitle, d.AiTitle, t.title)
 			continue
 		}
-		id := "\x00"
-		if d.Message.ID != nil {
-			id = *d.Message.ID
-		}
-		if u := d.Message.Usage; !t.seen[id] {
+		if u, id := d.Message.Usage, d.Message.ID; !t.seen[id] {
 			t.seen[id], t.output, t.context = true, t.output+u.Output, u.Input+u.CacheRead+u.CacheCreate
 		}
 	}
-	return nil
 }
 
 var (
