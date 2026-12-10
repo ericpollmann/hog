@@ -14,6 +14,12 @@ package main
 #include <IOKit/kext/KextManager.h>
 #include <stdio.h>
 
+static host_t host(void) {
+	static host_t h;
+	if (!h) h = mach_host_self();
+	return h;
+}
+
 static int pid_usage(int pid, uint64_t *out) {
 	struct rusage_info_v6 ri;
 	if (proc_pid_rusage(pid, RUSAGE_INFO_V6, (rusage_info_t *)&ri) != 0) return -1;
@@ -34,7 +40,7 @@ static int cpu_ticks(uint64_t *busy, uint64_t *idle) {
 	natural_t cnt;
 	processor_info_array_t info;
 	mach_msg_type_number_t icnt;
-	if (host_processor_info(mach_host_self(), PROCESSOR_CPU_LOAD_INFO, &cnt, &info, &icnt)) return -1;
+	if (host_processor_info(host(), PROCESSOR_CPU_LOAD_INFO, &cnt, &info, &icnt)) return -1;
 	processor_cpu_load_info_t load = (processor_cpu_load_info_t)info;
 	*busy = *idle = 0;
 	for (natural_t i = 0; i < cnt; i++) {
@@ -54,11 +60,11 @@ static double tick_seconds(void) {
 static uint64_t used_bytes(void) {
 	vm_statistics64_data_t vm;
 	mach_msg_type_number_t n = HOST_VM_INFO64_COUNT;
-	if (host_statistics64(mach_host_self(), HOST_VM_INFO64, (host_info64_t)&vm, &n)) return 0;
+	if (host_statistics64(host(), HOST_VM_INFO64, (host_info64_t)&vm, &n)) return 0;
 	return ((uint64_t)vm.internal_page_count - vm.purgeable_count + vm.wire_count + vm.total_uncompressed_pages_in_compressor) * vm_kernel_page_size;
 }
 
-static kern_return_t priv_port(host_priv_t *p) { return host_get_host_priv_port(mach_host_self(), p); }
+static kern_return_t priv_port(host_priv_t *p) { return host_get_host_priv_port(host(), p); }
 
 static void dealloc(void *p, size_t n) { vm_deallocate(mach_task_self(), (vm_address_t)p, n); }
 
@@ -206,7 +212,7 @@ type Snapshot struct {
 }
 
 func newCollector(priv bool) (func(string) *Snapshot, error) {
-	host := C.mach_host_self()
+	host := C.host()
 	if priv {
 		if os.Geteuid() != 0 {
 			return nil, errors.New("not running as root")
