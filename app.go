@@ -167,19 +167,21 @@ func (a *App) draw() {
 	default:
 		right = append(right, strings.TrimSpace(fmtSize(info.Total-info.Idle, info.Mode))+" total")
 	}
+	listTop := 5
 	if reduced {
 		t.put(4, 0, rootHint(), aDim)
+		listTop++
 	}
 	crumbText, rtxt := crumbs(chain), strings.Join(right, "  ")
 	t.put(0, 0, crumbText, aBold)
 	t.put(0, max(w-runeLen(rtxt)-1, runeLen(crumbText)+2), rtxt, aDim)
-	nav.height = max(h-9, 1)
+	nav.height = max(h-4-listTop, 1)
 	cur, ft := lastOf(chain), nav.focusedTrail()
 	if nav.gone != "" {
 		a.status, nav.gone = nav.gone+" is gone.", ""
 	}
 	rows, fi := nav.rows(), nav.focusRow()
-	atRoot, listTop, listH := len(nav.path) == 0, 5, nav.height
+	atRoot, listH := len(nav.path) == 0, nav.height
 	nav.show(nav.cursor)
 	indexOf := map[*Node]int{}
 	for i, k := range cur.Children {
