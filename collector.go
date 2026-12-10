@@ -69,6 +69,7 @@ func startCollector() (func(string) (*Snapshot, error), error) {
 	var hello Snapshot
 	if err := dec.Decode(&hello); err != nil || hello.Err != "" {
 		in.Close()
+		cmd.Wait()
 		return nil, cmp.Or(err, errors.New(hello.Err))
 	}
 	var mu sync.Mutex
