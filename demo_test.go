@@ -1,0 +1,459 @@
+//go:build demo
+
+package main
+
+import (
+	"bufio"
+	"fmt"
+	"math/rand/v2"
+	"os"
+	"path/filepath"
+	"slices"
+	"strconv"
+	"strings"
+	"testing"
+	"unicode/utf8"
+)
+
+const (
+	demoRows, demoCols = 30, 100
+	demoUser           = "/Users/eric"
+	chromeDir          = "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/"
+	chromeHelper       = chromeDir + "Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"
+	chromeRenderer     = chromeDir + "Google Chrome Helper (Renderer).app/Contents/MacOS/Google Chrome Helper (Renderer)"
+	slackRenderer      = "/Applications/Slack.app/Contents/Frameworks/Slack Helper (Renderer).app/Contents/MacOS/Slack Helper (Renderer)"
+	codeHelper         = "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper.app/Contents/MacOS/Code Helper"
+	codeRenderer       = "/Applications/Visual Studio Code.app/Contents/Frameworks/Code Helper (Renderer).app/Contents/MacOS/Code Helper (Renderer)"
+)
+
+type demoProc struct {
+	pid, ppid          int
+	path, args, cwd    string
+	mb, cpu, kbs, watt float64
+	gpu                float64
+}
+
+var demoProcs = []demoProc{
+	{1, 0, "/sbin/launchd", "", "", 14, 0.3, 0, 0.01, 0},
+	{153, 1, "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer", "-daemon", "", 880, 9.5, 12, 0.9, 18},
+	{318, 1, "/usr/libexec/mds_stores", "", "", 210, 2.1, 2400, 0.12, 0},
+	{402, 1, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder", "", "", 190, 0.4, 3, 0.02, 0},
+	{405, 1, "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock", "", "", 95, 0.2, 0, 0.01, 0.4},
+	{1204, 1, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "", "", 610, 4.2, 180, 0.35, 0},
+	{1211, 1204, chromeHelper, "--type=gpu-process --gpu-preferences=UAAAAAAAAAAg", "", 720, 7.4, 20, 0.8, 21},
+	{1212, 1204, chromeHelper, "--type=utility --utility-sub-type=network.mojom.NetworkService", "", 115, 1.3, 640, 0.08, 0},
+	{1213, 1204, chromeHelper, "--type=utility --utility-sub-type=storage.mojom.StorageService", "", 48, 0.2, 520, 0.02, 0},
+	{1218, 1204, chromeHelper, "--type=utility --utility-sub-type=audio.mojom.AudioService", "", 36, 0.6, 0, 0.05, 0},
+	{1230, 1204, chromeRenderer, "--type=renderer --extension-process --renderer-client-id=7", "", 164, 0.5, 0, 0.03, 0},
+	{1236, 1204, chromeRenderer, "--type=renderer --renderer-client-id=12", "", 940, 18.4, 30, 1.6, 6},
+	{1241, 1204, chromeRenderer, "--type=renderer --renderer-client-id=15", "", 512, 2.8, 0, 0.21, 1.2},
+	{1247, 1204, chromeRenderer, "--type=renderer --renderer-client-id=19", "", 388, 0.9, 0, 0.07, 0},
+	{1252, 1204, chromeRenderer, "--type=renderer --renderer-client-id=22", "", 296, 0.3, 0, 0.02, 0},
+	{1258, 1204, chromeRenderer, "--type=renderer --renderer-client-id=26", "", 214, 0.1, 0, 0.01, 0},
+	{1263, 1204, chromeRenderer, "--type=renderer --renderer-client-id=31", "", 176, 6.1, 0, 0.48, 3.5},
+	{1406, 1, "/Applications/Safari.app/Contents/MacOS/Safari", "", "", 420, 0.8, 4, 0.06, 0},
+	{1511, 1, "/Applications/Slack.app/Contents/MacOS/Slack", "", "", 260, 0.9, 6, 0.08, 0},
+	{1520, 1511, slackRenderer, "--type=renderer --renderer-client-id=4", "", 690, 3.2, 0, 0.26, 0.8},
+	{1602, 1, "/Applications/Visual Studio Code.app/Contents/MacOS/Electron", "", "", 330, 1.1, 2, 0.09, 0},
+	{1611, 1602, codeRenderer, "--type=renderer --renderer-client-id=5", "", 820, 4.4, 0, 0.38, 1.1},
+	{1618, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/website", 610, 2.6, 85, 0.2, 0},
+	{1624, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/api", 340, 0.7, 12, 0.05, 0},
+	{1702, 1, "/Applications/Spotify.app/Contents/MacOS/Spotify", "", "", 310, 1.4, 40, 0.15, 0.6},
+	{1810, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2", "", "", 280, 1.8, 1, 0.14, 2.2},
+	{1821, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
+	{1822, 1821, "-zsh", "", demoUser + "/src/website", 6, 0, 0, 0, 0},
+	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 5.3, 25, 0.4, 0},
+	{1851, 1840, "node", demoUser + "/src/website/node_modules/.bin/vite", demoUser + "/src/website", 240, 3.9, 160, 0.3, 0},
+	{1831, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
+	{1832, 1831, "-zsh", "", demoUser + "/src/api", 6, 0, 0, 0, 0},
+	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 1.1, 8, 0.1, 0},
+	{1877, 1832, "node", demoUser + "/src/api/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
+	{1890, 1832, "/usr/local/bin/postgres", "-D /usr/local/var/postgres", "/usr/local/var/postgres", 150, 0.8, 900, 0.07, 0},
+}
+
+func demoClaude() map[int]string {
+	return map[int]string{
+		1840: claudeLabel(map[string]any{"status": "busy", "cwd": demoUser + "/src/website"},
+			&Transcript{title: "Fix login form validation", context: 61400, output: 18200}, ""),
+		1866: claudeLabel(map[string]any{"status": "idle", "cwd": demoUser + "/src/api"},
+			&Transcript{title: "Add pagination to search API", context: 33800, output: 9100}, ""),
+	}
+}
+
+var (
+	demoZones = []MemZone{{"vm.objects", 182 << 20}, {"VM.map.entries", 96 << 20}, {"vnodes", 74 << 20}, {"namecache", 31 << 20},
+		{"ubc_info", 28 << 20}, {"data.kalloc.16", 64 << 20}, {"data.kalloc.32", 48 << 20}, {"data.kalloc.128", 71 << 20},
+		{"kalloc.type3.256", 39 << 20}, {"data.kalloc.1024", 52 << 20}}
+	demoSites = []MemSite{{0x403, 0, 16 << 30, "VM_KERN_COUNT_MANAGED"}, {0x403, 2, 2950 << 20, "VM_KERN_COUNT_WIRED"},
+		{0x403, 9, 610 << 20, "VM_KERN_COUNT_WIRED_BOOT"}, {0x503, 10, 990 << 20, "VM_KERN_COUNT_BOOT_STOLEN"},
+		{0x503, 11, 205 << 20, "VM_KERN_MEMORY_PTE"}, {0x503, 13, 118 << 20, "VM_KERN_MEMORY_IOKIT"},
+		{0x503, 14, 84 << 20, "VM_KERN_COUNT_RESERVED"}, {0x101, 41, 420 << 20, ""}, {0x101, 44, 160 << 20, ""},
+		{0x101, 52, 48 << 20, ""}, {0x102, 0xfffffe0007c1a000, 22 << 20, ""}}
+)
+
+type demoWorld struct {
+	rnd      *rand.Rand
+	at       float64
+	busy     uint64
+	idle     uint64
+	counters map[string]map[int]float64
+}
+
+func newDemoWorld() *demoWorld {
+	return &demoWorld{rnd: rand.New(rand.NewPCG(7, 11)),
+		counters: map[string]map[int]float64{"cpu": {}, "read": {}, "write": {}, "energy": {}, "gpu": {}}}
+}
+
+func (w *demoWorld) jitter(v float64) float64 { return v * (0.7 + 0.6*w.rnd.Float64()) }
+
+func (w *demoWorld) scan(dt float64) *scanned {
+	w.at += dt
+	s := &scanned{at: w.at, procs: map[int]Proc{}, mem: map[int]float64{}, cmd: map[int]string{}, cwd: map[int]string{},
+		counters: map[string]map[int]float64{}, z: zprintFrom(demoZones, resolveSites(slices.Clone(demoSites)))}
+	load := 0.0
+	add := func(c string, pid int, rate float64) { w.counters[c][pid] += rate * dt }
+	for _, p := range demoProcs {
+		s.procs[p.pid] = Proc{p.ppid, p.path}
+		s.cmd[p.pid] = strings.TrimSpace(p.path + " " + p.args)
+		s.cwd[p.pid] = p.cwd
+		s.mem[p.pid] = p.mb * 1024 * (1 + 0.004*w.rnd.Float64())
+		cpu := w.jitter(p.cpu)
+		load += cpu
+		add("cpu", p.pid, cpu/100)
+		add("read", p.pid, w.jitter(p.kbs)*1024*0.4)
+		add("write", p.pid, w.jitter(p.kbs)*1024*0.6)
+		add("energy", p.pid, w.jitter(p.watt))
+		add("gpu", p.pid, w.jitter(p.gpu)/100)
+	}
+	kernel := w.jitter(11)
+	load += kernel
+	add("cpu", 0, kernel/100)
+	add("read", 0, w.jitter(300)*1024)
+	add("write", 0, w.jitter(900)*1024)
+	add("energy", 0, w.jitter(1.1))
+	w.busy += uint64(load * dt * 100)
+	w.idle += uint64((800 - load) * dt * 100)
+	s.busy, s.idle, s.all = w.busy, w.idle, s.procs
+	for c, m := range w.counters {
+		s.counters[c] = map[int]float64{}
+		for pid, v := range m {
+			s.counters[c][pid] = v
+		}
+	}
+	return s
+}
+
+type demoCell struct {
+	r         rune
+	fg        int
+	bold, dim bool
+	rev       bool
+}
+
+type demoFrame struct {
+	rows [][]demoCell
+	secs float64
+}
+
+type recorder struct {
+	screen [][]demoCell
+	frames []demoFrame
+	y, x   int
+	pen    demoCell
+}
+
+func newRecorder() *recorder {
+	r := &recorder{}
+	r.clear()
+	return r
+}
+
+func (r *recorder) clear() {
+	r.screen = make([][]demoCell, demoRows)
+	for y := range r.screen {
+		r.screen[y] = slices.Repeat([]demoCell{{r: ' ', fg: -1}}, demoCols)
+	}
+}
+
+func (r *recorder) Write(b []byte) (int, error) {
+	s := string(b)
+	for len(s) > 0 {
+		if !strings.HasPrefix(s, "\x1b[") {
+			c, n := utf8.DecodeRuneInString(s)
+			if r.x < demoCols {
+				p := r.pen
+				p.r = c
+				r.screen[r.y][r.x] = p
+			}
+			r.x++
+			s = s[n:]
+			continue
+		}
+		end := strings.IndexAny(s[2:], "mHJK") + 2
+		params, final := s[2:end], s[end]
+		s = s[end+1:]
+		switch final {
+		case 'J':
+			r.clear()
+		case 'K':
+			for x := r.x; x < demoCols; x++ {
+				r.screen[r.y][x] = demoCell{r: ' ', fg: -1}
+			}
+		case 'H':
+			row, _, _ := strings.Cut(params, ";")
+			r.y, r.x = atoi(row)-1, 0
+		case 'm':
+			r.pen = demoCell{fg: -1}
+			fields := strings.Split(params, ";")
+			for i := 0; i < len(fields); i++ {
+				switch fields[i] {
+				case "1":
+					r.pen.bold = true
+				case "2":
+					r.pen.dim = true
+				case "7":
+					r.pen.rev = true
+				case "38":
+					r.pen.fg = atoi(fields[i+2])
+					i += 2
+				}
+			}
+		}
+	}
+	rows := make([][]demoCell, demoRows)
+	for y := range rows {
+		rows[y] = slices.Clone(r.screen[y])
+	}
+	r.frames = append(r.frames, demoFrame{rows: rows, secs: 0.12})
+	return len(b), nil
+}
+
+type demo struct {
+	app   *App
+	world *demoWorld
+	rec   *recorder
+}
+
+func (d *demo) publish() {
+	col := d.app.col
+	sc := d.world.scan(0.5)
+	col.sampler.roles = rolesFrom(sc, demoClaude())
+	mode, _, _, _ := col.state()
+	if r := col.sampler.sample(sc, modeNamed(mode)); r != nil {
+		col.update(func() { col.roots[mode], col.version = r, col.version+1 })
+	}
+	if mode == "mem" || col.roots["mem"] == nil {
+		m := map[string]*Node{}
+		for _, v := range []string{"program", "tree"} {
+			m[v] = buildMemTree(sc.z, sc.mem, sc.procs, col.sampler.roles, 1310720, v)
+		}
+		col.update(func() { col.roots["mem"], col.version = m, col.version+1 })
+	}
+}
+
+func (d *demo) show(secs float64) {
+	d.publish()
+	d.app.refreshData()
+	d.app.draw()
+	d.app.t.refresh()
+	d.rec.frames[len(d.rec.frames)-1].secs = secs
+}
+
+func (d *demo) keys(secs float64, ks ...int) {
+	for _, k := range ks {
+		d.app.handleKey(k)
+		d.show(secs)
+	}
+}
+
+func (d *demo) typed(secs float64, text string) {
+	for _, c := range text + "\r" {
+		d.app.t.keys <- keyOf(c)
+	}
+	d.keys(secs, '/')
+}
+
+func keyOf(c rune) int {
+	if c == '\r' {
+		return keyEnter
+	}
+	return int(c)
+}
+
+func (d *demo) live(n int, secs float64) {
+	for range n {
+		d.show(secs)
+	}
+}
+
+func TestDemo(t *testing.T) {
+	home, reduced = demoUser, false
+	windowSize = func() (int, int) { return demoRows, demoCols }
+	kmods = map[uint64]string{41: "com.apple.AGXG14G", 44: "com.apple.iokit.IOSurface", 52: "com.apple.driver.AppleDCP"}
+	symbols = map[uint64]string{0xfffffe0007c1a000: "audio_dma_buffers"}
+	modeNamed("cpu").capacity = 800
+	rec := newRecorder()
+	term := &terminal{keys: make(chan int, 64), out: bufio.NewWriterSize(rec, 1<<20), hasColors: true, colors256: true}
+	col := &Collector{mode: "mem", wake: make(chan struct{}, 1), updated: make(chan struct{}, 1), sampler: &Sampler{}, roots: map[string]map[string]*Node{}}
+	d := &demo{app: &App{t: term, col: col, seenVersion: -1, view: "program", colors: Colors{}}, world: newDemoWorld(), rec: rec}
+	d.world.scan(0.5)
+	col.sampler.push(d.world.scan(0.5))
+
+	d.show(2.0)
+	d.keys(0.5, keyDown)
+	d.keys(2.0, keyRight)
+	d.keys(0.4, keyLeft, keyUp)
+	d.keys(0.7, keyRight)
+	d.keys(0.5, keyDown)
+	d.keys(2.6, keyRight)
+	d.keys(0.4, keyLeft, keyUp, keyLeft)
+	d.keys(0.6, 'c')
+	d.live(3, 0.6)
+	d.keys(0.5, keyDown, keyDown)
+	d.live(2, 0.6)
+	d.keys(0.7, 't', '+')
+	d.live(2, 0.7)
+	d.keys(0.4, '-', 't')
+	d.keys(0.6, 'd')
+	d.live(1, 0.6)
+	d.keys(0.6, 'e')
+	d.live(1, 0.6)
+	d.keys(0.6, 'g')
+	d.live(1, 0.6)
+	d.keys(0.6, 'm')
+	d.typed(2.8, "claude")
+	d.keys(0.6, keyEsc, keyHome)
+
+	svg := demoSVG(rec.frames)
+	path := filepath.Join("docs", "demo.svg")
+	if err := os.MkdirAll("docs", 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(path, []byte(svg), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	total := 0.0
+	for _, f := range rec.frames {
+		total += f.secs
+	}
+	t.Logf("%s: %d frames, %.1fs, %d bytes", path, len(rec.frames), total, len(svg))
+}
+
+const (
+	cellW, cellH   = 8.4, 18.0
+	fontSize       = 14
+	pad, barH      = 16.0, 34.0
+	defaultFg, bgc = "#d0d0d0", "#16181d"
+)
+
+func xterm(c int) string {
+	if c < 0 {
+		return defaultFg
+	}
+	if c >= 232 {
+		v := 8 + 10*(c-232)
+		return fmt.Sprintf("#%02x%02x%02x", v, v, v)
+	}
+	if c < 16 {
+		return []string{"#000000", "#cd3131", "#0dbc79", "#e5e510", "#2472c8", "#bc3fbc", "#11a8cd", "#e5e5e5",
+			"#666666", "#f14c4c", "#23d18b", "#f5f543", "#3b8eea", "#d670d6", "#29b8db", "#ffffff"}[c]
+	}
+	steps := []int{0, 95, 135, 175, 215, 255}
+	c -= 16
+	return fmt.Sprintf("#%02x%02x%02x", steps[c/36], steps[c/6%6], steps[c%6])
+}
+
+func xmlText(s string) string {
+	return strings.NewReplacer("&", "&amp;", "<", "&lt;", ">", "&gt;").Replace(s)
+}
+
+func num(v float64) string { return strconv.FormatFloat(v, 'f', -1, 64) }
+
+var shade = map[rune]string{'█': "1", '▓': ".75", '▒': ".5", '░': ".25"}
+
+func demoRow(cells []demoCell) string {
+	var b strings.Builder
+	for x := 0; x < len(cells); {
+		c := cells[x]
+		end := x + 1
+		for end < len(cells) && cells[end].fg == c.fg && cells[end].bold == c.bold && cells[end].dim == c.dim && cells[end].rev == c.rev &&
+			(shade[cells[end].r] != "") == (shade[c.r] != "") && (shade[c.r] == "" || cells[end].r == c.r) {
+			end++
+		}
+		text := string(mapf(cells[x:end], func(c demoCell) rune { return c.r }))
+		fg, x0, w := xterm(c.fg), num(float64(x)*cellW), num(float64(end-x)*cellW)
+		opacity := ""
+		if c.dim {
+			opacity = ` opacity=".55"`
+		}
+		switch {
+		case shade[c.r] != "":
+			fmt.Fprintf(&b, `<rect x="%s" y="1" width="%s" height="%s" fill="%s" fill-opacity="%s"%s/>`, x0, w, num(cellH-2), fg, shade[c.r], opacity)
+		case c.rev:
+			fmt.Fprintf(&b, `<rect x="%s" width="%s" height="%s" fill="%s"%s/>`, x0, w, num(cellH), fg, opacity)
+			if strings.TrimSpace(text) != "" {
+				fmt.Fprintf(&b, `<text x="%s" y="13" textLength="%s" fill="%s"%s>%s</text>`, x0, w, bgc, boldAttr(c.bold), xmlText(text))
+			}
+		case strings.TrimSpace(text) != "":
+			trimmed := strings.TrimRight(text, " ")
+			tw := num(float64(len([]rune(trimmed))) * cellW)
+			fmt.Fprintf(&b, `<text x="%s" y="13" textLength="%s" fill="%s"%s%s>%s</text>`, x0, tw, fg, boldAttr(c.bold), opacity, xmlText(trimmed))
+		}
+		x = end
+	}
+	return b.String()
+}
+
+func boldAttr(bold bool) string {
+	if bold {
+		return ` font-weight="bold"`
+	}
+	return ""
+}
+
+func demoSVG(frames []demoFrame) string {
+	screenW, screenH := demoCols*cellW, demoRows*cellH
+	stride := screenW + 10*cellW
+	width, height := screenW+2*pad, screenH+barH+pad
+	rowIDs, defs := map[string]int{}, &strings.Builder{}
+	var strip, keys strings.Builder
+	total := 0.0
+	for _, f := range frames {
+		total += f.secs
+	}
+	at := 0.0
+	for i, f := range frames {
+		fmt.Fprintf(&strip, `<g transform="translate(%s)">`, num(float64(i)*stride))
+		for y, cells := range f.rows {
+			row := demoRow(cells)
+			if row == "" {
+				continue
+			}
+			id, ok := rowIDs[row]
+			if !ok {
+				id = len(rowIDs)
+				rowIDs[row] = id
+				fmt.Fprintf(defs, `<g id="r%d">%s</g>`, id, row)
+			}
+			fmt.Fprintf(&strip, `<use href="#r%d" y="%s"/>`, id, num(float64(y)*cellH))
+		}
+		strip.WriteString("</g>")
+		fmt.Fprintf(&keys, "%s%%{transform:translateX(%spx)}", strconv.FormatFloat(at/total*100, 'f', 3, 64), num(-float64(i)*stride))
+		at += f.secs
+	}
+	fmt.Fprintf(&keys, "100%%{transform:translateX(%spx)}", num(-float64(len(frames)-1)*stride))
+	var b strings.Builder
+	fmt.Fprintf(&b, `<svg xmlns="http://www.w3.org/2000/svg" width="%s" height="%s" viewBox="0 0 %s %s" font-family="ui-monospace,SFMono-Regular,Menlo,Monaco,Consolas,'DejaVu Sans Mono',monospace" font-size="%d">`,
+		num(width), num(height), num(width), num(height), fontSize)
+	fmt.Fprintf(&b, `<style>text{white-space:pre}.strip{animation:play %.2fs steps(1,end) infinite}@keyframes play{%s}</style>`, total, keys.String())
+	fmt.Fprintf(&b, `<defs>%s</defs>`, defs.String())
+	fmt.Fprintf(&b, `<rect width="%s" height="%s" rx="10" fill="%s"/>`, num(width), num(height), bgc)
+	fmt.Fprintf(&b, `<rect width="%s" height="%s" rx="10" fill="#2a2d35"/><rect y="%s" width="%s" height="10" fill="#2a2d35"/>`, num(width), num(barH-6), num(barH-16), num(width))
+	for i, c := range []string{"#ff5f57", "#febc2e", "#28c840"} {
+		fmt.Fprintf(&b, `<circle cx="%d" cy="%s" r="6" fill="%s"/>`, 20+i*20, num((barH-6)/2), c)
+	}
+	fmt.Fprintf(&b, `<text x="%s" y="%s" text-anchor="middle" fill="#9a9ea8" font-size="13">hog</text>`, num(width/2), num((barH-6)/2+4.5))
+	fmt.Fprintf(&b, `<svg x="%s" y="%s" width="%s" height="%s"><g class="strip">%s</g></svg>`, num(pad), num(barH), num(screenW), num(screenH), strip.String())
+	b.WriteString("</svg>\n")
+	return b.String()
+}

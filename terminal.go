@@ -162,11 +162,15 @@ func (t *terminal) readKey(wake <-chan struct{}) int {
 	return noKey
 }
 
-func (t *terminal) erase() {
-	h, w := 24, 80
+var windowSize = func() (h, w int) {
 	if ws, err := unix.IoctlGetWinsize(1, unix.TIOCGWINSZ); err == nil && ws.Row > 0 && ws.Col > 0 {
-		h, w = int(ws.Row), int(ws.Col)
+		return int(ws.Row), int(ws.Col)
 	}
+	return 24, 80
+}
+
+func (t *terminal) erase() {
+	h, w := windowSize()
 	if h != t.h || w != t.w {
 		t.h, t.w, t.prev = h, w, nil
 	}

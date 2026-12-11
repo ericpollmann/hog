@@ -4,6 +4,8 @@ hog shows what is using your Mac's memory, CPU, disk, energy and GPU, one line p
 
 It is meant for the moment when the fan spins up, the battery drains quickly or the Mac feels slow, and you want to know which program is responsible and what it is doing.
 
+![hog running in a terminal](docs/demo.svg)
+
 ```
 Memory by program, 22.8 GB RAM
  10.8 GB  Google Chrome
@@ -142,6 +144,10 @@ The collector and the main program talk over a pipe using Go's `gob` encoding. T
 ### Why it is fast
 
 A full report takes about a tenth of a second. Tools such as `top` take closer to a second to produce the same numbers, because they measure rates by waiting between two samples. hog reads the kernel's counters directly through the calls listed above, reads slower sources such as Claude Code session files at the same time as the counters rather than after them, and keeps a running window of samples, so the interactive screen always has a current one-second average to show.
+
+### The demo animation
+
+The animation at the top of this file is drawn by hog's own screen code from made-up processes, not recorded from a real Mac. Regenerate `docs/demo.svg` with `go test -tags demo -run TestDemo .`.
 
 ## License
 

@@ -447,54 +447,58 @@ func (a *App) loop() {
 			a.draw()
 		}
 		k := a.t.readKey(a.col.updated)
-		if dirty = k != noKey; !dirty {
-			continue
-		}
-		a.status = ""
-		nav := a.nav
-		switch {
-		case k == 'q' || k == 'Q':
+		if dirty = k != noKey; dirty && !a.handleKey(k) {
 			return
-		case k == ' ':
-			a.col.update(func() { a.col.paused = !a.col.paused })
-		case k == 't':
-			a.view = map[string]string{"tree": "program", "program": "tree"}[a.view]
-			if root := a.col.root(a.view); nav != nil && root != nil {
-				nav.switchRoot(root)
-			}
-			a.seenVersion, a.sync = -1, true
-		case nav != nil && (k == keyRight || k == keyEnter || k == keyLeft || k == keyBackspace):
-			switch {
-			case k == keyRight && nav.expand(), k == keyLeft && nav.collapse():
-			case k == keyRight || k == keyEnter:
-				nav.zoomIn(a.col.root("tree"))
-			default:
-				nav.zoomOut(a.col.root("program"))
-			}
-			if nav.view() != a.view {
-				a.view, a.seenVersion = nav.view(), -1
-			}
-		case modeKeys[k] != "":
-			a.col.update(func() { a.col.mode = modeKeys[k] })
-			a.seenVersion, a.sync = -1, true
-			a.col.wakeUp()
-		case nav == nil:
-		case k == keyDown || k == keyUp || k == keyNPage || k == keyPPage:
-			nav.move(map[int]int{keyDown: 1, keyUp: -1, keyNPage: 10, keyPPage: -10}[k])
-		case k == '-' || k == '+':
-			nav.setAll(k == '+')
-		case k == keyHome:
-			nav.focusAt(0)
-		case k == 'k' || k == 'K':
-			a.kill(map[int]unix.Signal{'k': unix.SIGTERM, 'K': unix.SIGKILL}[k])
-		case k == 'i':
-			a.details()
-		case k == '/':
-			a.filterPrompt()
-		case k == keyEsc:
-			nav.setFilter("")
 		}
 	}
+}
+
+func (a *App) handleKey(k int) bool {
+	a.status = ""
+	nav := a.nav
+	switch {
+	case k == 'q' || k == 'Q':
+		return false
+	case k == ' ':
+		a.col.update(func() { a.col.paused = !a.col.paused })
+	case k == 't':
+		a.view = map[string]string{"tree": "program", "program": "tree"}[a.view]
+		if root := a.col.root(a.view); nav != nil && root != nil {
+			nav.switchRoot(root)
+		}
+		a.seenVersion, a.sync = -1, true
+	case nav != nil && (k == keyRight || k == keyEnter || k == keyLeft || k == keyBackspace):
+		switch {
+		case k == keyRight && nav.expand(), k == keyLeft && nav.collapse():
+		case k == keyRight || k == keyEnter:
+			nav.zoomIn(a.col.root("tree"))
+		default:
+			nav.zoomOut(a.col.root("program"))
+		}
+		if nav.view() != a.view {
+			a.view, a.seenVersion = nav.view(), -1
+		}
+	case modeKeys[k] != "":
+		a.col.update(func() { a.col.mode = modeKeys[k] })
+		a.seenVersion, a.sync = -1, true
+		a.col.wakeUp()
+	case nav == nil:
+	case k == keyDown || k == keyUp || k == keyNPage || k == keyPPage:
+		nav.move(map[int]int{keyDown: 1, keyUp: -1, keyNPage: 10, keyPPage: -10}[k])
+	case k == '-' || k == '+':
+		nav.setAll(k == '+')
+	case k == keyHome:
+		nav.focusAt(0)
+	case k == 'k' || k == 'K':
+		a.kill(map[int]unix.Signal{'k': unix.SIGTERM, 'K': unix.SIGKILL}[k])
+	case k == 'i':
+		a.details()
+	case k == '/':
+		a.filterPrompt()
+	case k == keyEsc:
+		nav.setFilter("")
+	}
+	return true
 }
 
 func interactive(mode, view string) {
