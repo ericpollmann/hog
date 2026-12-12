@@ -45,7 +45,7 @@ var demoProcs = []demoProc{
 	{1213, 1204, chromeHelper, "--type=utility --utility-sub-type=storage.mojom.StorageService", "", 48, 0.2, 520, 0.02, 0},
 	{1218, 1204, chromeHelper, "--type=utility --utility-sub-type=audio.mojom.AudioService", "", 36, 0.6, 0, 0.05, 0},
 	{1230, 1204, chromeRenderer, "--type=renderer --extension-process --renderer-client-id=7", "", 164, 0.5, 0, 0.03, 0},
-	{1236, 1204, chromeRenderer, "--type=renderer --renderer-client-id=12", "", 940, 18.4, 30, 1.6, 6},
+	{1236, 1204, chromeRenderer, "--type=renderer --renderer-client-id=12", "", 940, 34, 30, 1.6, 6},
 	{1241, 1204, chromeRenderer, "--type=renderer --renderer-client-id=15", "", 512, 2.8, 0, 0.21, 1.2},
 	{1247, 1204, chromeRenderer, "--type=renderer --renderer-client-id=19", "", 388, 0.9, 0, 0.07, 0},
 	{1252, 1204, chromeRenderer, "--type=renderer --renderer-client-id=22", "", 296, 0.3, 0, 0.02, 0},
@@ -62,17 +62,17 @@ var demoProcs = []demoProc{
 	{1810, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2", "", "", 280, 1.8, 1, 0.14, 2.2},
 	{1821, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1822, 1821, "-zsh", "", demoUser + "/src/website", 6, 0, 0, 0, 0},
-	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 6.2, 25, 0.4, 0},
+	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 12, 25, 0.4, 0},
 	{2101, 1840, "/bin/zsh", "-c -l eval 'npm run dev'", demoUser + "/src/website", 5, 0, 0, 0, 0},
 	{2102, 2101, "node", "/usr/local/bin/npm run dev", demoUser + "/src/website", 70, 0.4, 0, 0.02, 0},
 	{2103, 2102, "node", demoUser + "/src/website/node_modules/.bin/vite --port 5173", demoUser + "/src/website", 240, 7.8, 160, 0.3, 0},
 	{1831, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1832, 1831, "-zsh", "", demoUser + "/src/api", 6, 0, 0, 0, 0},
-	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 3.4, 8, 0.3, 0},
+	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 24, 8, 0.3, 0},
 	{2201, 1866, "/bin/zsh", "-c -l eval 'go test ./...'", demoUser + "/src/api", 5, 0, 0, 0, 0},
 	{2202, 2201, "go", "test ./...", demoUser + "/src/api", 120, 11.5, 300, 0.9, 0},
 	{2205, 2202, "/var/folders/k2/T/go-build2931/b001/search.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/search", 95, 138, 40, 6.2, 0},
-	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/store", 60, 46, 900, 2.1, 0},
+	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/store", 60, 22, 900, 2.1, 0},
 	{1877, 1832, "node", demoUser + "/src/api/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
 	{1841, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1842, 1841, "-zsh", "", demoUser + "/src/data-tools", 6, 0, 0, 0, 0},
@@ -240,6 +240,7 @@ func (r *recorder) Write(b []byte) (int, error) {
 }
 
 type demo struct {
+	t     *testing.T
 	app   *App
 	world *demoWorld
 	rec   *recorder
@@ -268,7 +269,31 @@ func (d *demo) show(secs float64) {
 	d.app.draw()
 	d.app.t.refresh()
 	d.rec.frames[len(d.rec.frames)-1].secs = secs
+	if nav := d.app.nav; nav != nil {
+		if r := nav.focusRow(); r >= 0 && r != nav.cursor {
+			d.t.Fatalf("frame %d: focus on row %d, cursor on row %d", len(d.rec.frames)-1, r, nav.cursor)
+		}
+	}
 }
+
+func (d *demo) moveTo(secs float64, want func(*Node) bool) {
+	for {
+		i, cur := slices.IndexFunc(d.app.nav.list(), want), d.app.nav.cursor
+		switch {
+		case i < 0:
+			d.t.Fatalf("frame %d: no row to move to", len(d.rec.frames)-1)
+		case i == cur:
+			return
+		case i < cur:
+			d.keys(secs, keyUp)
+		default:
+			d.keys(secs, keyDown)
+		}
+	}
+}
+
+func named(name string) func(*Node) bool { return func(n *Node) bool { return n.Name == name } }
+func pid(p int) func(*Node) bool         { return func(n *Node) bool { return n.Pid == p } }
 
 func (d *demo) keys(secs float64, ks ...int) {
 	for _, k := range ks {
@@ -306,34 +331,39 @@ func TestDemo(t *testing.T) {
 	rec := newRecorder()
 	term := &terminal{keys: make(chan int, 64), out: bufio.NewWriterSize(rec, 1<<20), hasColors: true, colors256: true}
 	col := &Collector{mode: "mem", wake: make(chan struct{}, 1), updated: make(chan struct{}, 1), sampler: &Sampler{}, roots: map[string]map[string]*Node{}}
-	d := &demo{app: &App{t: term, col: col, seenVersion: -1, view: "program", colors: Colors{}}, world: newDemoWorld(), rec: rec}
+	d := &demo{t: t, app: &App{t: term, col: col, seenVersion: -1, view: "program", colors: Colors{}}, world: newDemoWorld(), rec: rec}
 	d.world.scan(0.5)
 	col.sampler.push(d.world.scan(0.5))
 
 	d.show(2.0)
-	d.keys(0.5, keyDown)
-	d.keys(2.0, keyRight)
-	d.keys(0.4, keyLeft, keyUp)
-	d.keys(0.7, keyRight)
-	d.keys(0.5, keyDown)
+	d.keys(0.4, keyDown)
+	d.keys(1.4, keyRight)
+	d.keys(0.3, keyLeft, keyUp)
+	d.keys(0.5, keyRight)
+	d.keys(0.4, keyDown)
+	d.keys(1.8, keyRight)
+	d.keys(0.3, keyLeft, keyUp, keyLeft)
+	d.keys(0.8, 'c')
+	d.live(1, 0.6)
+	d.moveTo(0.3, named("claude"))
 	d.keys(2.6, keyRight)
-	d.keys(0.4, keyLeft, keyUp, keyLeft)
-	d.keys(0.6, 'c')
-	d.live(3, 0.6)
-	d.keys(0.5, keyDown, keyDown)
-	d.live(2, 0.6)
-	d.keys(0.7, 't', '+')
-	d.live(2, 0.7)
-	d.keys(0.4, '-', 't')
-	d.keys(0.6, 'd')
-	d.live(1, 0.6)
-	d.keys(0.6, 'e')
-	d.live(1, 0.6)
-	d.keys(0.6, 'g')
-	d.live(1, 0.6)
-	d.keys(0.6, 'm')
-	d.typed(2.8, "claude")
-	d.keys(0.6, keyEsc, keyHome)
+	d.keys(0.8, keyRight)
+	d.keys(1.0, keyDown, keyDown)
+	d.moveTo(0.4, pid(1866))
+	d.keys(0.8, keyRight)
+	d.keys(2.4, '+')
+	d.live(1, 0.8)
+	d.keys(0.4, '-', keyLeft, keyLeft)
+	d.keys(1.0, 't')
+	d.moveTo(0.3, named("iTerm"))
+	d.keys(0.5, keyRight, keyRight)
+	d.keys(2.6, '+')
+	d.live(1, 0.8)
+	d.keys(0.4, '-', keyLeft, 't')
+	d.keys(0.6, 'd', 'e', 'g')
+	d.keys(0.5, 'm')
+	d.typed(1.6, "claude")
+	d.keys(0.5, keyEsc, keyHome)
 
 	svg := demoSVG(rec.frames)
 	path := filepath.Join("docs", "demo.svg")
