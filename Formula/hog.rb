@@ -15,9 +15,8 @@ class Hog < Formula
 
   def caveats
     <<~EOS
-      hog shows only your own processes. For the full view, install it setuid root:
-        sudo install -o root -g wheel -m 4755 #{opt_bin}/hog /usr/local/bin/hog
-      Run it again after each upgrade.
+      hog shows only your own processes. Run `sudo hog` for the full view, or see
+      "Seeing everything" in the README for a permanent install.
     EOS
   end
 
