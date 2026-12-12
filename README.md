@@ -6,19 +6,6 @@ It is meant for the moment when the fan spins up, the battery drains quickly or 
 
 ![hog running in a terminal](docs/demo.svg)
 
-```
-Memory by program, 22.8 GB RAM
- 10.8 GB  Google Chrome
-    8.2 GB  Google Chrome Helper (Renderer) x61
-    1.7 GB  Google Chrome Helper x9
-  4.3 GB  macOS
-    1.1 GB  zones  all kernel pools
-    0.9 GB  VM_KERN_COUNT_BOOT_STOLEN  set aside at boot for firmware and GPU
-  2.6 GB  Code
-  1.4 GB  Slack
-  0.9 GB  node
-```
-
 hog runs on macOS only, on both Apple silicon and Intel Macs.
 
 ## What it shows
