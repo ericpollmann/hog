@@ -62,21 +62,32 @@ var demoProcs = []demoProc{
 	{1810, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2", "", "", 280, 1.8, 1, 0.14, 2.2},
 	{1821, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1822, 1821, "-zsh", "", demoUser + "/src/website", 6, 0, 0, 0, 0},
-	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 5.3, 25, 0.4, 0},
-	{1851, 1840, "node", demoUser + "/src/website/node_modules/.bin/vite", demoUser + "/src/website", 240, 3.9, 160, 0.3, 0},
+	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 6.2, 25, 0.4, 0},
+	{2101, 1840, "/bin/zsh", "-c -l eval 'npm run dev'", demoUser + "/src/website", 5, 0, 0, 0, 0},
+	{2102, 2101, "node", "/usr/local/bin/npm run dev", demoUser + "/src/website", 70, 0.4, 0, 0.02, 0},
+	{2103, 2102, "node", demoUser + "/src/website/node_modules/.bin/vite --port 5173", demoUser + "/src/website", 240, 7.8, 160, 0.3, 0},
 	{1831, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1832, 1831, "-zsh", "", demoUser + "/src/api", 6, 0, 0, 0, 0},
-	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 1.1, 8, 0.1, 0},
+	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 3.4, 8, 0.3, 0},
+	{2201, 1866, "/bin/zsh", "-c -l eval 'go test ./...'", demoUser + "/src/api", 5, 0, 0, 0, 0},
+	{2202, 2201, "go", "test ./...", demoUser + "/src/api", 120, 11.5, 300, 0.9, 0},
+	{2205, 2202, "/var/folders/k2/T/go-build2931/b001/search.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/search", 95, 138, 40, 6.2, 0},
+	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/store", 60, 46, 900, 2.1, 0},
 	{1877, 1832, "node", demoUser + "/src/api/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
-	{1890, 1832, "/usr/local/bin/postgres", "-D /usr/local/var/postgres", "/usr/local/var/postgres", 150, 0.8, 900, 0.07, 0},
+	{1841, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
+	{1842, 1841, "-zsh", "", demoUser + "/src/data-tools", 6, 0, 0, 0, 0},
+	{1885, 1842, "claude", "", demoUser + "/src/data-tools", 290, 0.4, 2, 0.03, 0},
+	{1890, 1, "/usr/local/bin/postgres", "-D /usr/local/var/postgres", "/usr/local/var/postgres", 150, 0.8, 900, 0.07, 0},
 }
 
 func demoClaude() map[int]string {
 	return map[int]string{
 		1840: claudeLabel(map[string]any{"status": "busy", "cwd": demoUser + "/src/website"},
 			&Transcript{title: "Fix login form validation", context: 61400, output: 18200}, ""),
-		1866: claudeLabel(map[string]any{"status": "idle", "cwd": demoUser + "/src/api"},
-			&Transcript{title: "Add pagination to search API", context: 33800, output: 9100}, ""),
+		1866: claudeLabel(map[string]any{"status": "busy", "cwd": demoUser + "/src/api"},
+			&Transcript{title: "Add pagination to search API", context: 104600, output: 41300}, ""),
+		1885: claudeLabel(map[string]any{"status": "waiting", "waitingFor": "permission", "cwd": demoUser + "/src/data-tools"},
+			&Transcript{title: "Clean up CSV import", context: 22900, output: 5400}, ""),
 	}
 }
 

@@ -27,12 +27,6 @@ go install github.com/ericpollmann/hog@latest
 
 This puts `hog` in `$(go env GOPATH)/bin`, usually `~/go/bin`.
 
-Or download the `hog` binary from the releases page. It runs on both Apple silicon and Intel. The binary is not signed by Apple, so macOS blocks it until you remove the quarantine mark that downloads receive:
-
-```
-xattr -d com.apple.quarantine hog
-```
-
 hog works as installed, but shows only your own processes. See "Seeing everything" below for the full view.
 
 ## Using it
