@@ -126,6 +126,28 @@ The collector and the main program talk over a pipe using Go's `gob` encoding. T
 
 A full report takes about a tenth of a second. Tools such as `top` take closer to a second to produce the same numbers, because they measure rates by waiting between two samples. hog reads the kernel's counters directly through the calls listed above, reads slower sources such as Claude Code session files at the same time as the counters rather than after them, and keeps a running window of samples, so the interactive screen always has a current one-second average to show.
 
+### Source files
+
+hog is 3,053 lines of Go in one `main` package, the usual layout for a single command. Its only dependency outside the standard library is `golang.org/x/sys`.
+
+| Lines | File | What it does |
+|---:|---|---|
+| 513 | [`app.go`](app.go) | interactive screen and keys |
+| 408 | [`tree.go`](tree.go) | grouping by program and by process tree |
+| 372 | [`nav.go`](nav.go) | cursor, focus, opening and closing rows |
+| 340 | [`snapshot.go`](snapshot.go) | reading counters from macOS, through C |
+| 297 | [`roles.go`](roles.go) | Chrome roles and Claude sessions |
+| 262 | [`terminal.go`](terminal.go) | terminal drawing and input |
+| 204 | [`print.go`](print.go) | the plain `--print` report |
+| 188 | [`scan.go`](scan.go) | one full sample of the machine |
+| 136 | [`rates.go`](rates.go) | per-second rates over the last second |
+| 135 | [`collector.go`](collector.go) | the small part that keeps root |
+| 88 | [`bar.go`](bar.go) | coloured bar at the top |
+| 57 | [`main.go`](main.go) | arguments |
+| 53 | [`util.go`](util.go) | small helpers |
+
+The tests ([`nav_test.go`](nav_test.go), [`tree_test.go`](tree_test.go), [`rates_test.go`](rates_test.go) and the shared [`fixture_test.go`](fixture_test.go)) add 464 lines. [`demo_test.go`](demo_test.go), 500 lines, draws the animation and runs only with `-tags demo`.
+
 ### The demo animation
 
 The animation at the top of this file is drawn by hog's own screen code from made-up processes, not recorded from a real Mac. Regenerate `docs/demo.svg` with `go test -tags demo -run TestDemo .`.
