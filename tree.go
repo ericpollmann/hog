@@ -369,7 +369,11 @@ func scopedRoot(full *Node, pids []int, title string) *Node {
 		kids = append(kids, lastOf(t))
 	}
 	slices.SortStableFunc(kids, bySize)
-	r := newNode(full.title()+" > "+title, sumSize(kids), "", "scope", noPid, kids)
+	name := full.title()
+	if title != "" {
+		name += " > " + title
+	}
+	r := newNode(name, sumSize(kids), "", "scope", noPid, kids)
 	r.Info = full.Info
 	return r
 }
