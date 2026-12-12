@@ -35,61 +35,61 @@ type demoProc struct {
 
 var demoProcs = []demoProc{
 	{1, 0, "/sbin/launchd", "", "", 14, 0.3, 0, 0.01, 0},
-	{153, 1, "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer", "-daemon", "", 880, 9.5, 12, 0.9, 18},
-	{318, 1, "/usr/libexec/mds_stores", "", "", 210, 2.1, 2400, 0.12, 0},
-	{402, 1, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder", "", "", 190, 0.4, 3, 0.02, 0},
+	{153, 1, "/System/Library/PrivateFrameworks/SkyLight.framework/Resources/WindowServer", "-daemon", "", 350, 9.5, 12, 0.9, 18},
+	{318, 1, "/usr/libexec/mds_stores", "", "", 120, 2.1, 2400, 0.12, 0},
+	{402, 1, "/System/Library/CoreServices/Finder.app/Contents/MacOS/Finder", "", "", 110, 0.4, 3, 0.02, 0},
 	{405, 1, "/System/Library/CoreServices/Dock.app/Contents/MacOS/Dock", "", "", 95, 0.2, 0, 0.01, 0.4},
 	{1204, 1, "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "", "", 610, 4.2, 180, 0.35, 0},
-	{1211, 1204, chromeHelper, "--type=gpu-process --gpu-preferences=UAAAAAAAAAAg", "", 720, 7.4, 20, 0.8, 21},
+	{1211, 1204, chromeHelper, "--type=gpu-process --gpu-preferences=UAAAAAAAAAAg", "", 900, 7.4, 20, 0.8, 21},
 	{1212, 1204, chromeHelper, "--type=utility --utility-sub-type=network.mojom.NetworkService", "", 115, 1.3, 640, 0.08, 0},
 	{1213, 1204, chromeHelper, "--type=utility --utility-sub-type=storage.mojom.StorageService", "", 48, 0.2, 520, 0.02, 0},
 	{1218, 1204, chromeHelper, "--type=utility --utility-sub-type=audio.mojom.AudioService", "", 36, 0.6, 0, 0.05, 0},
 	{1230, 1204, chromeRenderer, "--type=renderer --extension-process --renderer-client-id=7", "", 164, 0.5, 0, 0.03, 0},
-	{1236, 1204, chromeRenderer, "--type=renderer --renderer-client-id=12", "", 940, 34, 30, 1.6, 6},
-	{1241, 1204, chromeRenderer, "--type=renderer --renderer-client-id=15", "", 512, 2.8, 0, 0.21, 1.2},
-	{1247, 1204, chromeRenderer, "--type=renderer --renderer-client-id=19", "", 388, 0.9, 0, 0.07, 0},
+	{1236, 1204, chromeRenderer, "--type=renderer --renderer-client-id=12", "", 1700, 34, 30, 1.6, 6},
+	{1241, 1204, chromeRenderer, "--type=renderer --renderer-client-id=15", "", 900, 2.8, 0, 0.21, 1.2},
+	{1247, 1204, chromeRenderer, "--type=renderer --renderer-client-id=19", "", 600, 0.9, 0, 0.07, 0},
 	{1252, 1204, chromeRenderer, "--type=renderer --renderer-client-id=22", "", 296, 0.3, 0, 0.02, 0},
 	{1258, 1204, chromeRenderer, "--type=renderer --renderer-client-id=26", "", 214, 0.1, 0, 0.01, 0},
 	{1263, 1204, chromeRenderer, "--type=renderer --renderer-client-id=31", "", 176, 6.1, 0, 0.48, 3.5},
-	{1406, 1, "/Applications/Safari.app/Contents/MacOS/Safari", "", "", 420, 0.8, 4, 0.06, 0},
-	{1511, 1, "/Applications/Slack.app/Contents/MacOS/Slack", "", "", 260, 0.9, 6, 0.08, 0},
-	{1520, 1511, slackRenderer, "--type=renderer --renderer-client-id=4", "", 690, 3.2, 0, 0.26, 0.8},
-	{1602, 1, "/Applications/Visual Studio Code.app/Contents/MacOS/Electron", "", "", 330, 1.1, 2, 0.09, 0},
-	{1611, 1602, codeRenderer, "--type=renderer --renderer-client-id=5", "", 820, 4.4, 0, 0.38, 1.1},
-	{1618, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/website", 610, 2.6, 85, 0.2, 0},
-	{1624, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/api", 340, 0.7, 12, 0.05, 0},
-	{1702, 1, "/Applications/Spotify.app/Contents/MacOS/Spotify", "", "", 310, 1.4, 40, 0.15, 0.6},
-	{1810, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2", "", "", 280, 1.8, 1, 0.14, 2.2},
+	{1406, 1, "/Applications/Safari.app/Contents/MacOS/Safari", "", "", 180, 0.8, 4, 0.06, 0},
+	{1511, 1, "/Applications/Slack.app/Contents/MacOS/Slack", "", "", 150, 0.9, 6, 0.08, 0},
+	{1520, 1511, slackRenderer, "--type=renderer --renderer-client-id=4", "", 200, 3.2, 0, 0.26, 0.8},
+	{1602, 1, "/Applications/Visual Studio Code.app/Contents/MacOS/Electron", "", "", 150, 1.1, 2, 0.09, 0},
+	{1611, 1602, codeRenderer, "--type=renderer --renderer-client-id=5", "", 250, 4.4, 0, 0.38, 1.1},
+	{1618, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/website", 180, 2.6, 85, 0.2, 0},
+	{1624, 1602, codeHelper, "--type=utility --utility-sub-type=node.mojom.NodeService", demoUser + "/src/api", 120, 0.7, 12, 0.05, 0},
+	{1702, 1, "/Applications/Spotify.app/Contents/MacOS/Spotify", "", "", 180, 1.4, 40, 0.15, 0.6},
+	{1810, 1, "/Applications/iTerm.app/Contents/MacOS/iTerm2", "", "", 150, 1.8, 1, 0.14, 2.2},
 	{1821, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1822, 1821, "-zsh", "", demoUser + "/src/website", 6, 0, 0, 0, 0},
-	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 12, 25, 0.4, 0},
+	{1840, 1822, "claude", "", demoUser + "/src/website", 220, 12, 25, 0.4, 0},
 	{2101, 1840, "/bin/zsh", "-c -l eval 'npm run dev'", demoUser + "/src/website", 5, 0, 0, 0, 0},
 	{2102, 2101, "node", "/usr/local/bin/npm run dev", demoUser + "/src/website", 70, 0.4, 0, 0.02, 0},
 	{2103, 2102, "node", demoUser + "/src/website" + "/node_modules/.bin/vite --port 5173", demoUser + "/src/website", 240, 6.5, 160, 0.3, 0},
 	{2104, 2103, demoUser + "/src/website" + "/node_modules/@esbuild/darwin-arm64/bin/esbuild", "--service=0.21.5 --ping", demoUser + "/src/website", 45, 2.2, 30, 0.1, 0},
 	{2110, 1840, "node", demoUser + "/src/website" + "/node_modules/.bin/mcp-server-filesystem " + demoUser + "/src/website", demoUser + "/src/website", 85, 0.3, 2, 0.01, 0},
 	{2120, 1840, "/bin/zsh", "-c -l eval 'npx playwright test'", demoUser + "/src/website", 5, 0, 0, 0, 0},
-	{2121, 2120, "node", demoUser + "/src/website" + "/node_modules/.bin/playwright test", demoUser + "/src/website", 160, 4.5, 60, 0.3, 0},
-	{2122, 2121, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--headless --remote-debugging-pipe", demoUser + "/src/website", 120, 2.1, 20, 0.15, 0},
-	{2123, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=gpu-process", demoUser + "/src/website", 140, 3.8, 0, 0.3, 4},
+	{2121, 2120, "node", demoUser + "/src/website" + "/node_modules/.bin/playwright test", demoUser + "/src/website", 110, 4.5, 60, 0.3, 0},
+	{2122, 2121, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--headless --remote-debugging-pipe", demoUser + "/src/website", 80, 2.1, 20, 0.15, 0},
+	{2123, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=gpu-process", demoUser + "/src/website", 90, 3.8, 0, 0.3, 4},
 	{2124, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=utility --utility-sub-type=network.mojom.NetworkService", demoUser + "/src/website", 45, 0.9, 120, 0.05, 0},
-	{2125, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=5", demoUser + "/src/website", 310, 16, 0, 1.1, 0},
-	{2126, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=6", demoUser + "/src/website", 180, 5.5, 0, 0.4, 0},
+	{2125, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=5", demoUser + "/src/website", 200, 16, 0, 1.1, 0},
+	{2126, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=6", demoUser + "/src/website", 120, 5.5, 0, 0.4, 0},
 	{1831, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1832, 1831, "-zsh", "", demoUser + "/src/api", 6, 0, 0, 0, 0},
-	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 30, 8, 0.3, 0},
+	{1866, 1832, "claude", "", demoUser + "/src/api", 180, 30, 8, 0.3, 0},
 	{2201, 1866, "/bin/zsh", "-c -l eval 'go test ./...'", demoUser + "/src/api", 5, 0, 0, 0, 0},
-	{2202, 2201, "go", "test ./...", demoUser + "/src/api", 120, 11.5, 300, 0.9, 0},
+	{2202, 2201, "go", "test ./...", demoUser + "/src/api", 80, 11.5, 300, 0.9, 0},
 	{2205, 2202, "/var/folders/k2/T/go-build2931/b001/search.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/search", 95, 138, 40, 6.2, 0},
 	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/store", 60, 18, 900, 2.1, 0},
-	{2207, 2202, "/var/folders/k2/T/go-build2931/b022/auth.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/auth", 70, 60, 10, 2.8, 0},
+	{2207, 2202, "/var/folders/k2/T/go-build2931/b022/auth.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/auth", 70, 24, 10, 2.8, 0},
 	{2208, 2202, "/var/folders/k2/T/go-build2931/b031/httpapi.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/httpapi", 55, 8, 5, 0.4, 0},
-	{2210, 1866, "/opt/homebrew/bin/gopls", "serve", demoUser + "/src/api", 900, 3, 20, 0.2, 0},
-	{1877, 1832, "node", demoUser + "/src/api" + "/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
+	{2210, 1866, "/opt/homebrew/bin/gopls", "serve", demoUser + "/src/api", 150, 3, 20, 0.2, 0},
+	{1877, 1832, "node", demoUser + "/src/api" + "/server.js", demoUser + "/src/api", 100, 1.6, 45, 0.12, 0},
 	{1841, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1842, 1841, "-zsh", "", demoUser + "/src/data-tools", 6, 0, 0, 0, 0},
-	{1885, 1842, "claude", "", demoUser + "/src/data-tools", 290, 0.4, 2, 0.03, 0},
-	{1890, 1, "/usr/local/bin/postgres", "-D /usr/local/var/postgres", "/usr/local/var/postgres", 150, 0.8, 900, 0.07, 0},
+	{1885, 1842, "claude", "", demoUser + "/src/data-tools", 150, 0.4, 2, 0.03, 0},
+	{1890, 1, "/usr/local/bin/postgres", "-D /usr/local/var/postgres", "/usr/local/var/postgres", 90, 0.8, 900, 0.07, 0},
 }
 
 func demoClaude() map[int]string {
@@ -104,14 +104,14 @@ func demoClaude() map[int]string {
 }
 
 var (
-	demoZones = []MemZone{{"vm.objects", 182 << 20}, {"VM.map.entries", 96 << 20}, {"vnodes", 74 << 20}, {"namecache", 31 << 20},
-		{"ubc_info", 28 << 20}, {"data.kalloc.16", 64 << 20}, {"data.kalloc.32", 48 << 20}, {"data.kalloc.128", 71 << 20},
-		{"kalloc.type3.256", 39 << 20}, {"data.kalloc.1024", 52 << 20}}
-	demoSites = []MemSite{{0x403, 0, 16 << 30, "VM_KERN_COUNT_MANAGED"}, {0x403, 2, 2950 << 20, "VM_KERN_COUNT_WIRED"},
-		{0x403, 9, 610 << 20, "VM_KERN_COUNT_WIRED_BOOT"}, {0x503, 10, 990 << 20, "VM_KERN_COUNT_BOOT_STOLEN"},
-		{0x503, 11, 205 << 20, "VM_KERN_MEMORY_PTE"}, {0x503, 13, 118 << 20, "VM_KERN_MEMORY_IOKIT"},
-		{0x503, 14, 84 << 20, "VM_KERN_COUNT_RESERVED"}, {0x101, 41, 420 << 20, ""}, {0x101, 44, 160 << 20, ""},
-		{0x101, 52, 48 << 20, ""}, {0x102, 0xfffffe0007c1a000, 22 << 20, ""}}
+	demoZones = []MemZone{{"vm.objects", 120 << 20}, {"VM.map.entries", 70 << 20}, {"vnodes", 50 << 20}, {"namecache", 20 << 20},
+		{"ubc_info", 18 << 20}, {"data.kalloc.16", 30 << 20}, {"data.kalloc.32", 24 << 20}, {"data.kalloc.128", 35 << 20},
+		{"kalloc.type3.256", 20 << 20}, {"data.kalloc.1024", 4200 << 20}}
+	demoSites = []MemSite{{0x403, 0, 16 << 30, "VM_KERN_COUNT_MANAGED"}, {0x403, 2, 5420 << 20, "VM_KERN_COUNT_WIRED"},
+		{0x403, 9, 610 << 20, "VM_KERN_COUNT_WIRED_BOOT"}, {0x503, 10, 300 << 20, "VM_KERN_COUNT_BOOT_STOLEN"},
+		{0x503, 11, 120 << 20, "VM_KERN_MEMORY_PTE"}, {0x503, 13, 60 << 20, "VM_KERN_MEMORY_IOKIT"},
+		{0x503, 14, 50 << 20, "VM_KERN_COUNT_RESERVED"}, {0x101, 41, 180 << 20, ""}, {0x101, 44, 90 << 20, ""},
+		{0x101, 52, 20 << 20, ""}, {0x102, 0xfffffe0007c1a000, 10 << 20, ""}}
 )
 
 type demoWorld struct {
@@ -269,7 +269,7 @@ func (d *demo) publish() {
 	if mode == "mem" || col.roots["mem"] == nil {
 		m := map[string]*Node{}
 		for _, v := range []string{"program", "tree"} {
-			m[v] = buildMemTree(sc.z, sc.mem, sc.procs, col.sampler.roles, 1310720, v)
+			m[v] = buildMemTree(sc.z, sc.mem, sc.procs, col.sampler.roles, 409600, v)
 		}
 		col.update(func() { col.roots["mem"], col.version = m, col.version+1 })
 	}
@@ -360,11 +360,16 @@ func TestDemo(t *testing.T) {
 	col.sampler.push(d.world.scan(0.5))
 
 	d.show(2.5)
-	d.keys(1.2, keyRight)
 	d.keys(1.2, keyDown)
 	d.keys(3.0, keyRight)
+	d.keys(1.2, keyDown)
+	d.keys(1.2, keyRight)
+	d.keys(1.2, keyDown, keyRight)
+	d.keys(4.0, keyDown)
+	d.keys(1.2, '-', keyUp)
+	d.keys(2.0, keyRight)
 	d.keys(1.2, '-')
-	d.keys(1.5, 'c')
+	d.keys(1.2, 'c')
 	d.moveTo(1.1, named("claude"))
 	d.keys(3.6, keyRight)
 	d.keys(1.2, keyDown, keyDown)
@@ -377,10 +382,10 @@ func TestDemo(t *testing.T) {
 	d.keys(3.0, keyRight)
 	d.keys(4.0, '+')
 	d.moveTo(1.1, pid(2125))
-	d.live(1, 1.5)
+	d.live(1, 1.2)
 	d.keys(3.5, 'm')
 	d.keys(1.2, 't', 'd', 'e', 'g', 'm')
-	d.typed(2.5, "claude")
+	d.typed(1.8, "claude")
 	d.keys(1.2, keyEsc, keyHome)
 
 	svg := demoSVG(rec.frames)
