@@ -28,7 +28,14 @@ The first version was a Python script that ran `top`, `ps` and other system tool
 
 ## Install
 
-With Go installed (cgo is used, so the Xcode command line tools are also needed: `xcode-select --install`):
+With Homebrew, which builds hog from source:
+
+```
+brew tap ericpollmann/hog https://github.com/ericpollmann/hog
+brew install hog
+```
+
+Or with Go installed (cgo is used, so the Xcode command line tools are also needed: `xcode-select --install`):
 
 ```
 go install github.com/ericpollmann/hog@latest
