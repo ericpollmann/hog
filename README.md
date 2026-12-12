@@ -8,6 +8,15 @@ It is meant for the moment when the fan spins up, the battery drains quickly or 
 
 hog runs on macOS only, on both Apple silicon and Intel Macs.
 
+## Why it exists
+
+My MacBook Pro kept getting hot and slow, and Activity Monitor did not make it clear why. hog is what I wrote to find out. Two things it showed me:
+
+- **Chrome was nearly always the largest user of memory**, often by several gigabytes, and the main reason the Mac started swapping. I now restart Chrome more often and keep fewer tabs open.
+- **macOS itself had quietly lost about 4 GB.** After a period of heavy swapping, one of the kernel's memory pools (the `kalloc` pool for 1024-byte blocks) had grown to about 4 GB and never shrank again. That memory was gone until I rebooted, which on a 24 GB machine is a large share. It looks like a macOS kernel bug. Activity Monitor only shows this as part of one large "wired memory" number. hog breaks it down to the individual pool.
+
+The first version was a Python script that ran `top`, `ps` and other system tools and took several seconds to show its first screen. This version is written in Go, reads everything directly from macOS, has no dependencies on other tools, and shows its first screen almost immediately.
+
 ## What it shows
 
 - **Five measurements.** Memory, CPU, disk reads and writes, energy use in watts, and GPU time. CPU, disk, energy and GPU are averages over the last second.
