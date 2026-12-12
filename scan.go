@@ -14,7 +14,7 @@ import (
 )
 
 const (
-	needsRoot        = "Needs root"
+	needsRoot        = "Other - needs root"
 	siteType         = 0xff
 	siteKmod         = 1
 	siteKernel       = 2
@@ -170,7 +170,7 @@ func collect(wantCwd bool) *scanned {
 
 func withOthers(root *Node, used float64) *Node {
 	if rest := used - sumSize(root.Children); rest > 0 {
-		root.Children = append(root.Children, newNode(needsRoot, rest, "other users' processes", "others", noPid, nil))
+		root.Children = append(root.Children, newNode(needsRoot, rest, "macOS and other users' processes", "others", noPid, nil))
 		root.sort()
 	}
 	return root
