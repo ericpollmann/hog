@@ -65,15 +65,27 @@ var demoProcs = []demoProc{
 	{1840, 1822, "claude", "", demoUser + "/src/website", 410, 12, 25, 0.4, 0},
 	{2101, 1840, "/bin/zsh", "-c -l eval 'npm run dev'", demoUser + "/src/website", 5, 0, 0, 0, 0},
 	{2102, 2101, "node", "/usr/local/bin/npm run dev", demoUser + "/src/website", 70, 0.4, 0, 0.02, 0},
-	{2103, 2102, "node", demoUser + "/src/website/node_modules/.bin/vite --port 5173", demoUser + "/src/website", 240, 7.8, 160, 0.3, 0},
+	{2103, 2102, "node", demoUser + "/src/website" + "/node_modules/.bin/vite --port 5173", demoUser + "/src/website", 240, 6.5, 160, 0.3, 0},
+	{2104, 2103, demoUser + "/src/website" + "/node_modules/@esbuild/darwin-arm64/bin/esbuild", "--service=0.21.5 --ping", demoUser + "/src/website", 45, 2.2, 30, 0.1, 0},
+	{2110, 1840, "node", demoUser + "/src/website" + "/node_modules/.bin/mcp-server-filesystem " + demoUser + "/src/website", demoUser + "/src/website", 85, 0.3, 2, 0.01, 0},
+	{2120, 1840, "/bin/zsh", "-c -l eval 'npx playwright test'", demoUser + "/src/website", 5, 0, 0, 0, 0},
+	{2121, 2120, "node", demoUser + "/src/website" + "/node_modules/.bin/playwright test", demoUser + "/src/website", 160, 4.5, 60, 0.3, 0},
+	{2122, 2121, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--headless --remote-debugging-pipe", demoUser + "/src/website", 120, 2.1, 20, 0.15, 0},
+	{2123, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=gpu-process", demoUser + "/src/website", 140, 3.8, 0, 0.3, 4},
+	{2124, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=utility --utility-sub-type=network.mojom.NetworkService", demoUser + "/src/website", 45, 0.9, 120, 0.05, 0},
+	{2125, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=5", demoUser + "/src/website", 310, 16, 0, 1.1, 0},
+	{2126, 2122, demoUser + "/Library/Caches/ms-playwright/chromium_headless_shell-1155/chrome-mac/headless_shell", "--type=renderer --renderer-client-id=6", demoUser + "/src/website", 180, 5.5, 0, 0.4, 0},
 	{1831, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1832, 1831, "-zsh", "", demoUser + "/src/api", 6, 0, 0, 0, 0},
-	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 24, 8, 0.3, 0},
+	{1866, 1832, "claude", "", demoUser + "/src/api", 360, 30, 8, 0.3, 0},
 	{2201, 1866, "/bin/zsh", "-c -l eval 'go test ./...'", demoUser + "/src/api", 5, 0, 0, 0, 0},
 	{2202, 2201, "go", "test ./...", demoUser + "/src/api", 120, 11.5, 300, 0.9, 0},
-	{2205, 2202, "/var/folders/k2/T/go-build2931/b001/search.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/search", 95, 138, 40, 6.2, 0},
-	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api/store", 60, 22, 900, 2.1, 0},
-	{1877, 1832, "node", demoUser + "/src/api/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
+	{2205, 2202, "/var/folders/k2/T/go-build2931/b001/search.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/search", 95, 138, 40, 6.2, 0},
+	{2206, 2202, "/var/folders/k2/T/go-build2931/b014/store.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/store", 60, 18, 900, 2.1, 0},
+	{2207, 2202, "/var/folders/k2/T/go-build2931/b022/auth.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/auth", 70, 60, 10, 2.8, 0},
+	{2208, 2202, "/var/folders/k2/T/go-build2931/b031/httpapi.test", "-test.paniconexit0 -test.timeout=10m0s", demoUser + "/src/api" + "/httpapi", 55, 8, 5, 0.4, 0},
+	{2210, 1866, "/opt/homebrew/bin/gopls", "serve", demoUser + "/src/api", 900, 3, 20, 0.2, 0},
+	{1877, 1832, "node", demoUser + "/src/api" + "/server.js", demoUser + "/src/api", 180, 1.6, 45, 0.12, 0},
 	{1841, 1810, "/usr/bin/login", "-pfl eric /bin/zsh", "", 4, 0, 0, 0, 0},
 	{1842, 1841, "-zsh", "", demoUser + "/src/data-tools", 6, 0, 0, 0, 0},
 	{1885, 1842, "claude", "", demoUser + "/src/data-tools", 290, 0.4, 2, 0.03, 0},
@@ -235,7 +247,7 @@ func (r *recorder) Write(b []byte) (int, error) {
 	for y := range rows {
 		rows[y] = slices.Clone(r.screen[y])
 	}
-	r.frames = append(r.frames, demoFrame{rows: rows, secs: 0.12})
+	r.frames = append(r.frames, demoFrame{rows: rows, secs: 0.25})
 	return len(b), nil
 }
 
@@ -292,6 +304,18 @@ func (d *demo) moveTo(secs float64, want func(*Node) bool) {
 	}
 }
 
+func (d *demo) zoomInto(secs float64, p int) {
+	d.moveTo(secs, pid(p))
+	nav := d.app.nav
+	if !nav.expanded(nav.focusedTrail()) {
+		d.keys(secs, keyRight)
+	}
+	d.keys(secs, keyRight)
+	if nav.current().Pid != p {
+		d.t.Fatalf("frame %d: zoom did not reach pid %d", len(d.rec.frames)-1, p)
+	}
+}
+
 func named(name string) func(*Node) bool { return func(n *Node) bool { return n.Name == name } }
 func pid(p int) func(*Node) bool         { return func(n *Node) bool { return n.Pid == p } }
 
@@ -335,35 +359,29 @@ func TestDemo(t *testing.T) {
 	d.world.scan(0.5)
 	col.sampler.push(d.world.scan(0.5))
 
-	d.show(2.0)
-	d.keys(0.4, keyDown)
-	d.keys(1.4, keyRight)
-	d.keys(0.3, keyLeft, keyUp)
-	d.keys(0.5, keyRight)
-	d.keys(0.4, keyDown)
-	d.keys(1.8, keyRight)
-	d.keys(0.3, keyLeft, keyUp, keyLeft)
-	d.keys(0.8, 'c')
-	d.live(1, 0.6)
-	d.moveTo(0.3, named("claude"))
-	d.keys(2.6, keyRight)
-	d.keys(0.8, keyRight)
-	d.keys(1.0, keyDown, keyDown)
-	d.moveTo(0.4, pid(1866))
-	d.keys(0.8, keyRight)
-	d.keys(2.4, '+')
-	d.live(1, 0.8)
-	d.keys(0.4, '-', keyLeft, keyLeft)
-	d.keys(1.0, 't')
-	d.moveTo(0.3, named("iTerm"))
-	d.keys(0.5, keyRight, keyRight)
-	d.keys(2.6, '+')
-	d.live(1, 0.8)
-	d.keys(0.4, '-', keyLeft, 't')
-	d.keys(0.6, 'd', 'e', 'g')
-	d.keys(0.5, 'm')
-	d.typed(1.6, "claude")
-	d.keys(0.5, keyEsc, keyHome)
+	d.show(2.5)
+	d.keys(1.2, keyRight)
+	d.keys(1.2, keyDown)
+	d.keys(3.0, keyRight)
+	d.keys(1.2, '-')
+	d.keys(1.5, 'c')
+	d.moveTo(1.1, named("claude"))
+	d.keys(3.6, keyRight)
+	d.keys(1.2, keyDown, keyDown)
+	d.keys(1.2, keyHome, 't')
+	d.zoomInto(1.1, 1810)
+	d.keys(1.1, '-')
+	d.zoomInto(1.1, 1821)
+	d.zoomInto(1.1, 1822)
+	d.keys(3.5, '-')
+	d.keys(3.0, keyRight)
+	d.keys(4.0, '+')
+	d.moveTo(1.1, pid(2125))
+	d.live(1, 1.5)
+	d.keys(3.5, 'm')
+	d.keys(1.2, 't', 'd', 'e', 'g', 'm')
+	d.typed(2.5, "claude")
+	d.keys(1.2, keyEsc, keyHome)
 
 	svg := demoSVG(rec.frames)
 	path := filepath.Join("docs", "demo.svg")
