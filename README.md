@@ -6,7 +6,7 @@ It is meant for the moment when the fan spins up, the battery drains quickly or 
 
 ![hog running in a terminal](docs/demo.svg)
 
-hog runs on macOS only, on both Apple silicon and Intel Macs.
+hog runs on macOS only. It has been tested on Apple silicon; it builds for Intel Macs too, but has not been tried on one.
 
 ## Why it exists
 
@@ -87,15 +87,23 @@ The kill keys only work on processes that belong to you; macOS refuses the rest.
 
 ## Seeing everything: why hog needs root
 
-macOS lets an ordinary program read the statistics of your own processes only. Without extra permission, hog shows your processes in full, and puts everything else (system services, other users' processes) into a single "Needs root" line. The CPU use of `kernel_task` and the breakdown of the kernel's memory pools are also missing.
+macOS lets an ordinary program read the statistics of your own processes only. Without extra permission, hog shows your processes in full, and puts everything else (system services, other users' processes) into a single "Other - needs root" line. The CPU use of `kernel_task` and the breakdown of the kernel's memory pools are also missing.
 
 To see everything, hog needs to run as root, the administrator account. The convenient way is to install it "setuid root": a permission bit on the file that makes macOS run the program as root no matter who starts it.
+
+If you installed with Homebrew:
+
+```
+sudo install -o root -g wheel -m 4755 "$(brew --prefix)/bin/hog" /usr/local/bin/hog
+```
+
+If you installed with Go:
 
 ```
 sudo install -o root -g wheel -m 4755 "$(go env GOPATH)/bin/hog" /usr/local/bin/hog
 ```
 
-Make sure `/usr/local/bin` comes before `~/go/bin` in your `PATH`, or run `/usr/local/bin/hog`. You can also run `sudo hog` occasionally instead of installing it this way.
+Repeat this after each upgrade, since it is a copy. Make sure `/usr/local/bin` comes before Homebrew's or Go's `bin` folder in your `PATH`, or run `/usr/local/bin/hog`. You can also run `sudo hog` occasionally instead of installing it this way.
 
 ## Is that safe?
 
@@ -162,7 +170,7 @@ hog is 3,053 lines of Go in one `main` package, the usual layout for a single co
 | 57 | [`main.go`](main.go) | arguments |
 | 53 | [`util.go`](util.go) | small helpers |
 
-The tests ([`nav_test.go`](nav_test.go), [`tree_test.go`](tree_test.go), [`rates_test.go`](rates_test.go) and the shared [`fixture_test.go`](fixture_test.go)) add 464 lines. [`demo_test.go`](demo_test.go), 500 lines, draws the animation and runs only with `-tags demo`.
+The tests ([`nav_test.go`](nav_test.go), [`tree_test.go`](tree_test.go), [`rates_test.go`](rates_test.go) and the shared [`fixture_test.go`](fixture_test.go)) add 464 lines. [`demo_test.go`](demo_test.go), 523 lines, draws the animation and runs only with `-tags demo`.
 
 ### The demo animation
 
