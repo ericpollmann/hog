@@ -32,7 +32,7 @@ With Homebrew, which builds hog from source:
 
 ```
 brew tap ericpollmann/hog https://github.com/ericpollmann/hog
-brew install hog
+brew install ericpollmann/hog/hog
 ```
 
 Or with Go installed (cgo is used, so the Xcode command line tools are also needed: `xcode-select --install`):
