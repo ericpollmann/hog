@@ -21,13 +21,18 @@ type Nav struct {
 	scope               *scope
 	path                []step
 	cursor, top, height int
-	focus, focusName    string
-	gone                string
+	focus               string
+	picked              bool
+	held                []*Node
 	filter              string
 	open                map[string]bool
 }
 
-func newNav(root *Node) *Nav { return &Nav{full: root, root: root} }
+func newNav(root *Node) *Nav {
+	v := &Nav{full: root, root: root}
+	v.focusAt(0)
+	return v
+}
 
 func (v *Nav) view() string { return v.root.Info.View }
 
@@ -95,20 +100,11 @@ func (v *Nav) show(i int) {
 func (v *Nav) focusAt(i int) {
 	r := v.rows()
 	v.cursor = max(0, min(i, len(r)-1))
-	v.focus, v.focusName = "", ""
+	v.focus, v.held = "", nil
 	if len(r) > 0 {
-		v.focus, v.focusName = v.key(r[v.cursor]), lastOf(r[v.cursor]).crumb()
+		v.focus, v.held = v.key(r[v.cursor]), r[v.cursor]
 	}
 	v.show(v.cursor)
-}
-
-func (v *Nav) syncCursor() {
-	if i := v.focusRow(); i >= 0 {
-		v.cursor = i
-		v.show(i)
-	} else {
-		v.focusAt(v.cursor)
-	}
 }
 
 func (v *Nav) refocus(t []*Node) {
@@ -121,6 +117,7 @@ func (v *Nav) refocus(t []*Node) {
 }
 
 func (v *Nav) expand() bool {
+	v.picked = true
 	t := v.focusedTrail()
 	if t == nil || len(lastOf(t).Children) == 0 || v.expanded(t) {
 		return false
@@ -130,6 +127,7 @@ func (v *Nav) expand() bool {
 }
 
 func (v *Nav) collapse() bool {
+	v.picked = true
 	t := v.focusedTrail()
 	if t == nil {
 		return false
@@ -137,7 +135,6 @@ func (v *Nav) collapse() bool {
 	if v.expanded(t) {
 		v.setOpen(t, false)
 		if !v.expanded(t) {
-			v.syncCursor()
 			return true
 		}
 	}
@@ -149,6 +146,7 @@ func (v *Nav) collapse() bool {
 }
 
 func (v *Nav) setAll(open bool) {
+	v.picked = true
 	f := v.focusedTrail()
 	walkTrails(v.current().Children, nil, func([]*Node) bool { return true }, func(t []*Node) {
 		if c := lastOf(t); len(c.Children) > 0 && (!open || c.Label != restLabel) {
@@ -164,18 +162,12 @@ func (v *Nav) indexOf(s step) int { return findChild(v.list(), s) }
 
 func (v *Nav) focusedTrail() []*Node {
 	r := v.rows()
-	if i := slices.Index(mapf(r, v.key), v.focus); i >= 0 {
-		return r[i]
-	}
-	if v.focus != "" {
-		v.gone = v.focusName
-	}
-	if len(r) == 0 {
-		v.focus, v.focusName = "", ""
+	i := slices.Index(mapf(r, v.key), v.focus)
+	if i < 0 {
 		return nil
 	}
-	v.focusAt(v.cursor)
-	return r[v.cursor]
+	v.cursor, v.held = i, r[i]
+	return r[i]
 }
 
 func (v *Nav) focused() *Node {
@@ -188,6 +180,7 @@ func (v *Nav) focused() *Node {
 func crumbs(nodes []*Node) string { return strings.Join(mapf(nodes, (*Node).crumb), " > ") }
 
 func (v *Nav) zoomIn(tree *Node) bool {
+	v.picked = true
 	t := v.focusedTrail()
 	if t == nil {
 		return false
@@ -212,6 +205,7 @@ func (v *Nav) zoomIn(tree *Node) bool {
 }
 
 func (v *Nav) zoomOut(program *Node) bool {
+	v.picked = true
 	if v.scope != nil && len(v.path) <= v.scope.depth {
 		if program != nil {
 			v.leaveScope(program)
@@ -228,13 +222,22 @@ func (v *Nav) zoomOut(program *Node) bool {
 	return true
 }
 
-func (v *Nav) move(by int) { v.focusAt(v.cursor + by) }
+func (v *Nav) move(by int) {
+	v.picked = true
+	i := v.focusRow()
+	if i < 0 && by > 0 {
+		i = v.cursor - 1
+	} else if i < 0 {
+		i = v.cursor
+	}
+	v.focusAt(i + by)
+}
 
 func (v *Nav) setFilter(text string) {
 	f := v.focused()
 	v.filter = text
-	if v.focusRow() >= 0 {
-		v.syncCursor()
+	if v.focusedTrail() != nil {
+		v.show(v.cursor)
 	} else if f != nil {
 		v.focusAt(max(v.indexOf(f.step()), 0))
 	} else {
@@ -331,16 +334,26 @@ func (v *Nav) switchRoot(root *Node) {
 }
 
 func (v *Nav) setRoot(root *Node) {
-	t := v.focusedTrail()
+	v.focusedTrail()
 	v.full = root
 	v.rebuild()
 	v.truncatePath()
-	if t != nil && v.focusRow() < 0 {
-		if i := v.indexOf(lastOf(t).step()); i >= 0 {
+	if v.held != nil && v.focusRow() < 0 {
+		if i := slices.IndexFunc(v.list(), func(n *Node) bool { return n.step() == lastOf(v.held).step() }); i >= 0 {
 			v.focus = v.key(v.rows()[i])
 		}
 	}
 	v.focusedTrail()
+	if !v.picked {
+		v.focusAt(0)
+	}
+}
+
+func (v *Nav) toTop() {
+	v.top = 0
+	if v.focusedTrail() == nil {
+		v.focusAt(0)
+	}
 }
 
 func (v *Nav) holds(key string) bool { return v.focus == key && v.focusRow() >= 0 }

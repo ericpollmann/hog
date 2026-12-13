@@ -131,8 +131,7 @@ func (a *App) refreshData() bool {
 	}
 	a.nav.setRoot(root)
 	if a.sync {
-		a.nav.gone = ""
-		a.nav.syncCursor()
+		a.nav.toTop()
 		a.sync = false
 	}
 	return true
@@ -151,23 +150,20 @@ func (a *App) draw() {
 		return
 	}
 	a.drawTitle(paused)
-	listTop := 5
+	listTop := 6
 	if reduced {
 		t.put(4, 0, rootHint(), aDim)
 		listTop++
 	}
-	nav.height = max(t.h-4-listTop, 1)
+	nav.height = max(t.h-3-listTop, 1)
 	focused := nav.focusedTrail()
-	if nav.gone != "" {
-		a.status, nav.gone = nav.gone+" is gone.", ""
-	}
 	cur := nav.current()
 	index := map[*Node]int{}
 	for i, k := range cur.Children {
 		index[k] = i
 	}
 	rows := nav.rows()
-	a.drawRows(rows, index, listTop)
+	a.drawRows(rows, index, listTop, focused)
 	a.drawHints(rows, cur)
 	a.drawBar(cur, index, focused)
 }
@@ -194,16 +190,28 @@ func (a *App) drawTitle(paused bool) {
 	a.t.put(0, max(a.t.w-runeLen(rtext)-1, runeLen(left)+2), rtext, aDim)
 }
 
-func (a *App) drawRows(rows [][]*Node, index map[*Node]int, listTop int) {
+func pickedName(tr []*Node) string {
+	name := rowName(lastOf(tr), 0)
+	if len(tr) < 2 {
+		return name
+	}
+	parent := tr[len(tr)-2]
+	return name[:8] + parent.title() + " › " + strings.TrimPrefix(name[8:], parent.Name+" ")
+}
+
+func (a *App) drawRows(rows [][]*Node, index map[*Node]int, listTop int, focused []*Node) {
 	t, nav, mode := a.t, a.nav, a.nav.root.Info.Mode
 	atRoot, focusRow := len(nav.path) == 0, nav.focusRow()
-	nav.show(nav.cursor)
+	nav.top = min(nav.top, max(len(rows)-nav.height, 0))
 	nameW := 10
+	if nav.held != nil {
+		nameW = runeLen(pickedName(nav.held))
+	}
 	for _, r := range rows {
 		nameW = max(nameW, runeLen(rowName(lastOf(r), len(r)-1)))
 	}
 	nameW = min(nameW, max(t.w/2, 20))
-	drawRow := func(y int, tr []*Node, mark string, markAttr, at attr) {
+	drawRow := func(y int, tr []*Node, name, label, mark string, at attr) {
 		node, hue, more := lastOf(tr), otherColor, " "
 		if i := index[tr[0]]; i < maxSegments {
 			hue = a.colors.get(atRoot, tr[0].Name, i)
@@ -216,39 +224,34 @@ func (a *App) drawRows(rows [][]*Node, index map[*Node]int, listTop int) {
 		}
 		size := sizeText(node, mode)
 		x := runeLen(size) + 2
-		t.put(y, 0, mark, markAttr)
+		t.put(y, 0, mark+" ", at)
 		t.put(y, 1, size+" ", at)
 		t.put(y, x, more+" ", at)
-		name := rowName(node, len(tr)-1)
 		t.put(y, x+2, cut(name+strings.Repeat(" ", max(nameW-runeLen(name), 0)), nameW), t.pair(hue)|at|aBold)
 		lx, where := x+3+nameW, node.Where
 		room := t.w - 1 - lx - runeLen(where) - 2
 		if where == "" || room < 20 {
 			where, room = "", t.w-1-lx
 		}
-		t.put(y, lx, cut(rowLabel(node, mode), room), at)
+		label = cut(label, room)
+		t.put(y, lx-1, " "+label+strings.Repeat(" ", max(t.w-1-lx-runeLen(label), 0)), at)
 		if where != "" {
 			t.put(y, t.w-1-runeLen(where), where, at|aDim)
 		}
 	}
-	for row := nav.top; row < min(nav.top+nav.height, len(rows)); row++ {
-		mark, markAttr, at := " ", attr(0), attr(0)
-		if row == focusRow {
-			markAttr, at = aReverse, aReverse
-		}
-		if row == nav.cursor {
-			mark = ">"
-			if row != focusRow {
-				markAttr = aDim
-			}
-		}
-		drawRow(listTop+row-nav.top, rows[row], mark, markAttr, at)
-	}
 	switch {
-	case focusRow >= 0 && focusRow < nav.top:
-		drawRow(listTop-1, rows[focusRow], "↑", aReverse, aReverse)
-	case focusRow >= nav.top+nav.height:
-		drawRow(listTop+nav.height, rows[focusRow], "↓", aReverse, aReverse)
+	case focused != nil:
+		drawRow(listTop-2, focused, pickedName(focused), rowLabel(lastOf(focused), mode), " ", aReverse)
+	case nav.held != nil:
+		drawRow(listTop-2, nav.held, pickedName(nav.held), "gone", " ", aDim)
+	}
+	t.put(listTop-1, 0, strings.Repeat("─", t.w-1), aDim)
+	for row := nav.top; row < min(nav.top+nav.height, len(rows)); row++ {
+		mark, at := " ", attr(0)
+		if row == focusRow {
+			mark, at = "▶", aShade
+		}
+		drawRow(listTop+row-nav.top, rows[row], rowName(lastOf(rows[row]), len(rows[row])-1), rowLabel(lastOf(rows[row]), mode), mark, at)
 	}
 	switch {
 	case len(rows) > 0:
@@ -488,6 +491,7 @@ func (a *App) handleKey(k int) bool {
 	case k == '-' || k == '+':
 		nav.setAll(k == '+')
 	case k == keyHome:
+		nav.picked = false
 		nav.focusAt(0)
 	case k == 'k' || k == 'K':
 		a.kill(map[int]unix.Signal{'k': unix.SIGTERM, 'K': unix.SIGKILL}[k])

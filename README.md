@@ -81,7 +81,7 @@ A bar across the top shows the total for the current measurement and how it spli
 | Space | Pause updates |
 | `q` | Quit |
 
-Because the list is re-sorted five times a second, lines move around. hog keeps track of the item you picked separately from your position in the list: the picked item stays highlighted wherever it moves, and if it moves off screen it is pinned to the top or bottom edge with an ↑ or ↓ marker. Keys such as `i` and `k` always act on the picked item, not on whatever happens to be under the cursor.
+The list is re-sorted five times a second, so lines move. The selected item is shown on its own line above the list, with its live numbers, and that line never moves. Until you move, the selection stays on the top item of the list; pressing Home goes back to that. In the list itself the selected item is marked with ▶ and a faint background. ↑ and ↓ pick the item above or below it in the list as it is now. The list only scrolls when you move the selection off screen; updates never scroll it, and switching measurement or view starts at the top while keeping your selection. If the selected item exits, its line is marked "gone" until you select another. Keys such as `i` and `k` always act on the selected item.
 
 The kill keys only work on processes that belong to you; macOS refuses the rest. hog also refuses to kill the kernel or its memory entries.
 
@@ -152,16 +152,16 @@ A full report takes about a tenth of a second. Tools such as `top` take closer t
 
 ### Source files
 
-hog is 3,053 lines of Go in one `main` package, the usual layout for a single command. Its only dependency outside the standard library is `golang.org/x/sys`.
+hog is 3,075 lines of Go in one `main` package, the usual layout for a single command. Its only dependency outside the standard library is `golang.org/x/sys`.
 
 | Lines | File | What it does |
 |---:|---|---|
-| 513 | [`app.go`](app.go) | interactive screen and keys |
+| 517 | [`app.go`](app.go) | interactive screen and keys |
 | 408 | [`tree.go`](tree.go) | grouping by program and by process tree |
-| 372 | [`nav.go`](nav.go) | cursor, focus, opening and closing rows |
+| 385 | [`nav.go`](nav.go) | cursor, focus, opening and closing rows |
 | 340 | [`snapshot.go`](snapshot.go) | reading counters from macOS, through C |
 | 297 | [`roles.go`](roles.go) | Chrome roles and Claude sessions |
-| 262 | [`terminal.go`](terminal.go) | terminal drawing and input |
+| 267 | [`terminal.go`](terminal.go) | terminal drawing and input |
 | 204 | [`print.go`](print.go) | the plain `--print` report |
 | 188 | [`scan.go`](scan.go) | one full sample of the machine |
 | 136 | [`rates.go`](rates.go) | per-second rates over the last second |
@@ -170,7 +170,7 @@ hog is 3,053 lines of Go in one `main` package, the usual layout for a single co
 | 57 | [`main.go`](main.go) | arguments |
 | 53 | [`util.go`](util.go) | small helpers |
 
-The tests ([`nav_test.go`](nav_test.go), [`tree_test.go`](tree_test.go), [`rates_test.go`](rates_test.go) and the shared [`fixture_test.go`](fixture_test.go)) add 464 lines. [`demo_test.go`](demo_test.go), 523 lines, draws the animation and runs only with `-tags demo`.
+The tests ([`nav_test.go`](nav_test.go), [`tree_test.go`](tree_test.go), [`rates_test.go`](rates_test.go) and the shared [`fixture_test.go`](fixture_test.go)) add 476 lines. [`demo_test.go`](demo_test.go), 535 lines, draws the animation and runs only with `-tags demo`.
 
 ### The demo animation
 

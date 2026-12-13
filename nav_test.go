@@ -42,7 +42,7 @@ func TestZoomFollowsFocusAcrossRebuilds(t *testing.T) {
 	noChrome := maps.Clone(desktopProcs)
 	maps.DeleteFunc(noChrome, func(pid int, _ Proc) bool { return pid >= 100 && pid <= 102 })
 	nav.setRoot(memTree(mem, noChrome, "program"))
-	check(t, len(nav.chain()) == 1 && nav.focused() != nil)
+	check(t, len(nav.chain()) == 1 && nav.focused() == nil && lastOf(nav.held).Name == "Google Chrome Helper (Renderer)")
 }
 
 func TestFilter(t *testing.T) {
@@ -212,42 +212,54 @@ func flatRoot(sizes map[int]float64) *Node {
 	return r.sort()
 }
 
-func TestCursorFocusAndKillTarget(t *testing.T) {
+func TestSelectionAndKillTarget(t *testing.T) {
 	sizes := map[int]float64{}
 	for pid := range 20 {
 		sizes[pid+10] = float64(100 - pid)
 	}
 	v := newNav(flatRoot(sizes))
 	v.height = 5
-	v.move(3)
-	v.move(1)
-	check(t, v.cursor == 4 && v.top == 0)
-	v.move(1)
-	check(t, v.cursor == 5 && v.top == 1 && v.focused().Pid == 15)
+	v.move(5)
+	check(t, v.top == 1 && v.focused().Pid == 15)
 	v.move(-4)
-	check(t, v.cursor == 1 && v.top == 1 && v.focused().Pid == 11)
+	check(t, v.top == 1 && v.focused().Pid == 11)
 
 	sizes[11] = 1
 	v.setRoot(flatRoot(sizes))
-	check(t, v.focused().Pid == 11 && v.cursor == 1 && v.top == 1 && v.focusRow() == 19)
+	check(t, v.focused().Pid == 11 && v.focusRow() == 19 && v.top == 1)
 	pids, what, _ := v.killTarget()
 	check(t, slices.Equal(pids, []int{11}) && what == "p11 (pid 11)", pids, what)
+	v.move(-1)
+	check(t, v.focused().Pid == 29 && v.top == 14)
 
-	v.move(1)
-	check(t, v.cursor == 2 && v.focused().Pid == 13)
+	v.move(-15)
+	check(t, v.focused().Pid == 14 && v.focusRow() == 3)
 	target := v.focus
-	delete(sizes, 13)
+	delete(sizes, 14)
 	v.setRoot(flatRoot(sizes))
-	check(t, !v.holds(target) && v.gone == "p13 13" && v.cursor == 2 && v.focused().Pid == 14, v.gone)
+	pids, _, _ = v.killTarget()
+	check(t, !v.holds(target) && v.focused() == nil && lastOf(v.held).Pid == 14 && pids == nil)
+	v.move(1)
+	check(t, v.focused().Pid == 15 && v.focusRow() == 3)
 
-	v.gone = ""
-	sizes[30] = 1000
+	v.move(5)
 	v.setRoot(flatRoot(sizes))
-	check(t, v.holds(v.focus) && v.focused().Pid == 14 && v.focusRow() == 3 && v.cursor == 2 && v.gone == "")
-	v.syncCursor()
-	check(t, v.cursor == 3)
+	v.toTop()
+	check(t, v.top == 0 && v.focused().Pid == 20)
 
 	mac := newNav(memTree(desktopMem, desktopProcs, "program"))
 	_, _, refusal := mac.killTarget()
 	check(t, refusal != "", "macOS must not be killable")
+}
+
+func TestSelectionFollowsTopUntilMoved(t *testing.T) {
+	nav := newNav(memTree(desktopMem, desktopProcs, "program"))
+	mem := maps.Clone(desktopMem)
+	mem[103] = 5 * 1048576
+	nav.setRoot(memTree(mem, desktopProcs, "program"))
+	check(t, nav.focusRow() == 0 && nav.focused().Name == "WindowServer", nav.focused().Name)
+	nav.move(2)
+	picked := nav.focused().Name
+	nav.setRoot(memTree(desktopMem, desktopProcs, "program"))
+	check(t, nav.focused().Name == picked, picked)
 }

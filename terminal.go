@@ -31,6 +31,7 @@ const (
 	aBold attr = 1 << iota
 	aDim
 	aReverse
+	aShade
 )
 
 type cell struct {
@@ -199,7 +200,11 @@ func (t *terminal) put(y, x int, text string, a attr) {
 
 func (t *terminal) sgr(a attr) string {
 	s := "\x1b[0"
-	for i, code := range []string{";1", ";2", ";7"} {
+	shade := ";4"
+	if t.colors256 {
+		shade = ";48;5;236"
+	}
+	for i, code := range []string{";1", ";2", ";7", shade} {
 		if a&(1<<i) != 0 {
 			s += code
 		}

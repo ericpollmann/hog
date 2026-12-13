@@ -17,6 +17,7 @@ import (
 
 const (
 	demoRows, demoCols = 30, 100
+	demoListTop        = 6
 	demoUser           = "/Users/eric"
 	chromeDir          = "/Applications/Google Chrome.app/Contents/Frameworks/Google Chrome Framework.framework/Helpers/"
 	chromeHelper       = chromeDir + "Google Chrome Helper.app/Contents/MacOS/Google Chrome Helper"
@@ -170,7 +171,7 @@ type demoCell struct {
 	r         rune
 	fg        int
 	bold, dim bool
-	rev       bool
+	rev, bg   bool
 }
 
 type demoFrame struct {
@@ -239,6 +240,9 @@ func (r *recorder) Write(b []byte) (int, error) {
 				case "38":
 					r.pen.fg = atoi(fields[i+2])
 					i += 2
+				case "48":
+					r.pen.bg = true
+					i += 2
 				}
 			}
 		}
@@ -282,8 +286,13 @@ func (d *demo) show(secs float64) {
 	d.app.t.refresh()
 	d.rec.frames[len(d.rec.frames)-1].secs = secs
 	if nav := d.app.nav; nav != nil {
-		if r := nav.focusRow(); r >= 0 && r != nav.cursor {
-			d.t.Fatalf("frame %d: focus on row %d, cursor on row %d", len(d.rec.frames)-1, r, nav.cursor)
+		marked := slices.IndexFunc(d.rec.screen, func(row []demoCell) bool { return row[0].r == '▶' })
+		want := -1
+		if r := nav.focusRow(); r >= nav.top && r < nav.top+nav.height {
+			want = demoListTop + r - nav.top
+		}
+		if rev := d.rec.screen[demoListTop-2][0].rev; marked != want || rev != (nav.focusRow() >= 0) {
+			d.t.Fatalf("frame %d: marker on screen row %d, want %d, panel reversed %v", len(d.rec.frames)-1, marked, want, rev)
 		}
 	}
 }
@@ -440,7 +449,7 @@ func demoRow(cells []demoCell) string {
 	for x := 0; x < len(cells); {
 		c := cells[x]
 		end := x + 1
-		for end < len(cells) && cells[end].fg == c.fg && cells[end].bold == c.bold && cells[end].dim == c.dim && cells[end].rev == c.rev &&
+		for end < len(cells) && cells[end].fg == c.fg && cells[end].bold == c.bold && cells[end].dim == c.dim && cells[end].rev == c.rev && cells[end].bg == c.bg &&
 			(shade[cells[end].r] != "") == (shade[c.r] != "") && (shade[c.r] == "" || cells[end].r == c.r) {
 			end++
 		}
@@ -449,6 +458,9 @@ func demoRow(cells []demoCell) string {
 		opacity := ""
 		if c.dim {
 			opacity = ` opacity=".55"`
+		}
+		if c.bg {
+			fmt.Fprintf(&b, `<rect x="%s" width="%s" height="%s" fill="%s"/>`, x0, w, num(cellH), xterm(236))
 		}
 		switch {
 		case shade[c.r] != "":
